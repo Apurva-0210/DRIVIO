@@ -1,16 +1,15 @@
 import React from 'react';
+import { useTheme } from '../context/ThemeContext';
 
 /**
  * DRIVIO Official Brand Icon & Logo Component
- * Based on the DRIVIO brand guideline:
- * - Midnight Navy: #101B35
- * - Electric Blue: #246BFD
- * - Cyan Blue: #19C5E8
- * - Light Grey: #E6E9F2
+ * Automatically adapts to Light / Dark theme when no explicit theme prop is passed.
  */
 
-export function DrivioIcon({ size = 32, theme = 'light', className = '' }) {
-  const chassisColor = theme === 'dark' ? '#FFFFFF' : '#101B35';
+export function DrivioIcon({ size = 32, theme, className = '' }) {
+  const ctx = useTheme();
+  const activeTheme = theme || ctx?.theme || 'light';
+  const chassisColor = activeTheme === 'dark' ? '#FFFFFF' : '#101B35';
   return (
     <svg
       width={size}
@@ -57,15 +56,17 @@ export function DrivioIcon({ size = 32, theme = 'light', className = '' }) {
   );
 }
 
-export default function DrivioLogo({ size = 32, theme = 'light', showText = true, className = '' }) {
-  const textColor = theme === 'dark' ? '#FFFFFF' : '#101B35';
+export default function DrivioLogo({ size = 32, theme, showText = true, className = '' }) {
+  const ctx = useTheme();
+  const activeTheme = theme || ctx?.theme || 'light';
+  const textColor = activeTheme === 'dark' ? '#FFFFFF' : '#101B35';
 
   return (
     <div
       className={`drivio-brand-mark d-inline-flex align-items-center gap-2 ${className}`}
       style={{ userSelect: 'none', lineHeight: 1 }}
     >
-      <DrivioIcon size={size} theme={theme} />
+      <DrivioIcon size={size} theme={activeTheme} />
       {showText && (
         <span
           style={{

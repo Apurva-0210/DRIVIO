@@ -77,7 +77,7 @@ export default function ScheduleCard({ schedule, onSelect }) {
     <div
       className="p-3 p-md-4 mb-3"
       style={{
-        background: '#ffffff',
+        background: 'var(--fe-surface)',
         border: '1px solid var(--fe-border)',
         borderRadius: 'var(--fe-radius-lg)',
         boxShadow: 'var(--fe-shadow-xs)',

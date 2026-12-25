@@ -79,7 +79,7 @@ const Sidebar = () => {
         width: 250,
         height: '100%',
         minHeight: '100vh',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'var(--fe-surface)',
         borderRight: '1px solid var(--fe-border)',
         display: 'flex',
         flexDirection: 'column',

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../../utils/api';
-import SeatMap from '../../components/SeatMap';
+import SeatMap, { inferSeatLayout } from '../../components/SeatMap';
 import { toast } from '../../components/Toast';
 import { socket } from '../../utils/socket';
 import { loadGoogleMapsPlaces } from '../../utils/loadGoogleMaps';
@@ -18,10 +18,12 @@ export default function Schedules(){
     open: false,
     schedule: null,
     taken: [],
+    passengers: [],
     locked: [],
     selectedSeat: null,
     layoutType: '2x2',
     upperDeck: false,
+    modeLabel: 'Seater Chairs (2x2)',
     working: false,
   });
   const [seatsCount, setSeatsCount] = React.useState({}); // { [schedule_id]: { booked, total } }
@@ -78,9 +80,11 @@ export default function Schedules(){
     if (!sid) return;
     const refreshSeats = async()=>{
       try{
-        const res = await api.get(`/admin/seats/${sid}`);
-        const taken = Array.isArray(res.data)? res.data : [];
-        setSeatView(v=> ({ ...v, taken }));
+        const res = await api.get(`/admin/seats/${sid}/details`);
+        const taken = Array.isArray(res.data?.bookedSeats) ? res.data.bookedSeats : [];
+        const passengers = Array.isArray(res.data?.passengers) ? res.data.passengers : [];
+        const locked = Array.isArray(res.data?.lockedSeats) ? res.data.lockedSeats : [];
+        setSeatView(v=> ({ ...v, taken, passengers, locked }));
         const total = computeTotal(seatView.schedule||{});
         setSeatsCount(prev=> ({ ...prev, [sid]: { booked: taken.length, total } }));
       }catch{}
@@ -119,10 +123,10 @@ export default function Schedules(){
     const sid = sched.schedule_id;
     if (seatsCount[sid]) return;
     try{
-      const res = await api.get(`/admin/seats/${sid}`);
-      const taken = Array.isArray(res.data)? res.data : [];
+      const res = await api.get(`/admin/seats/${sid}/details`);
+      const bookedCount = Number(res.data?.exactCount || 0);
       const total = computeTotal(sched);
-      setSeatsCount(prev=> ({ ...prev, [sid]: { booked: taken.length, total } }));
+      setSeatsCount(prev=> ({ ...prev, [sid]: { booked: bookedCount, total } }));
     }catch{
       const total = computeTotal(sched);
       setSeatsCount(prev=> ({ ...prev, [sid]: { booked: 0, total } }));
@@ -290,18 +294,30 @@ export default function Schedules(){
                     <td>
                       <div className="btn-group btn-group-sm">
                         <button className="btn btn-outline-secondary" onMouseEnter={()=>loadCount(r)} onClick={async ()=>{
+                          const meta = inferSeatLayout(r);
                           try{
-                            const [resSeats, resLocked] = await Promise.all([
-                              api.get(`/admin/seats/${r.schedule_id}`).catch(() => ({ data: [] })),
-                              api.get(`/schedules/${r.schedule_id}/locked-seats`).catch(() => ({ data: { locked: [] } }))
-                            ]);
-                            const taken = Array.isArray(resSeats.data) ? resSeats.data : [];
-                            const locked = Array.isArray(resLocked.data?.locked) ? resLocked.data.locked : [];
-                            const t = (r.seat_layout || r.bus_type || r.vehicle_type || '').toString().toLowerCase();
-                            let lt = '2x2';
-                            if (t.includes('luxury')) lt = '2x1_luxury'; else if (t.includes('sleeper') || t.includes('2x1')) lt = '2x1_sleeper';
-                            setSeatView({ open:true, schedule:r, taken, locked, selectedSeat:null, layoutType:lt, upperDeck: lt!=='2x2', working:false });
-                          }catch{ setSeatView({ open:true, schedule:r, taken:[], locked:[], selectedSeat:null, layoutType:'2x2', upperDeck:false, working:false }); }
+                            const detRes = await api.get(`/admin/seats/${r.schedule_id}/details`);
+                            const taken = Array.isArray(detRes.data?.bookedSeats) ? detRes.data.bookedSeats : [];
+                            const passengers = Array.isArray(detRes.data?.passengers) ? detRes.data.passengers : [];
+                            const locked = Array.isArray(detRes.data?.lockedSeats) ? detRes.data.lockedSeats : [];
+                            setSeatView({
+                              open: true,
+                              schedule: r,
+                              taken,
+                              passengers,
+                              locked,
+                              selectedSeat: null,
+                              layoutType: meta.layoutType,
+                              upperDeck: meta.upperDeck,
+                              modeLabel: meta.modeLabel,
+                              working: false,
+                            });
+                          }catch{
+                            setSeatView({
+                              open: true, schedule: r, taken: [], passengers: [], locked: [],
+                              selectedSeat: null, layoutType: meta.layoutType, upperDeck: meta.upperDeck, modeLabel: meta.modeLabel, working: false,
+                            });
+                          }
                         }}>View Seats{seatsCount[r.schedule_id]? ` (${seatsCount[r.schedule_id].booked}/${seatsCount[r.schedule_id].total})` : ''}</button>
                         <button className="btn btn-outline-warning" onClick={()=> setCancelModal({ open:true, schedule:r, working:false, result:null })}>Cancel Trip</button>
                         <button className="btn btn-outline-danger" onClick={()=>remove(r.schedule_id)}>Delete</button>
@@ -327,19 +343,19 @@ export default function Schedules(){
             style={{
               width: 'min(94vw, 760px)',
               maxHeight: '88vh',
-              borderColor: '#E2E8F0',
+              borderColor: 'var(--fe-border)',
               overflow: 'hidden',
             }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="d-flex justify-content-between align-items-center px-4 py-3 border-bottom" style={{ borderColor: '#E2E8F0', background: '#F8FAFC' }}>
+            <div className="d-flex justify-content-between align-items-center px-4 py-3 border-bottom" style={{ borderColor: 'var(--fe-border)', background: 'var(--fe-bg)' }}>
               <div>
                 <div className="d-flex align-items-center gap-2">
                   <span className="badge bg-primary text-white" style={{ fontSize: '0.7rem' }}>
                     Schedule #{seatView.schedule?.schedule_id}
                   </span>
-                  <span className="fw-bold" style={{ fontSize: '0.9375rem', color: '#0F172A' }}>
+                  <span className="fw-bold" style={{ fontSize: '0.9375rem', color: 'var(--fe-text-primary)' }}>
                     {seatView.schedule?.source} → {seatView.schedule?.destination}
                   </span>
                 </div>
@@ -360,7 +376,7 @@ export default function Schedules(){
             <div className="p-3 p-md-4 overflow-auto flex-grow-1">
               <div className="row g-3">
                 <div className="col-12 col-md-7">
-                  <div className="p-2 border rounded-2" style={{ borderColor: '#E2E8F0', background: '#F8FAFC' }}>
+                  <div className="p-2 border rounded-2" style={{ borderColor: 'var(--fe-border)', background: 'var(--fe-bg)' }}>
                     <SeatMap
                       layoutType={seatView.layoutType}
                       upperDeck={seatView.upperDeck}
@@ -381,8 +397,8 @@ export default function Schedules(){
                 </div>
 
                 <div className="col-12 col-md-5">
-                  <div className="p-3 bg-light rounded-3 border h-100" style={{ borderColor: '#E2E8F0' }}>
-                    <div className="fw-bold mb-2" style={{ fontSize: '0.875rem', color: '#0F172A' }}>
+                  <div className="p-3 bg-light rounded-3 border h-100" style={{ borderColor: 'var(--fe-border)' }}>
+                    <div className="fw-bold mb-2" style={{ fontSize: '0.875rem', color: 'var(--fe-text-primary)' }}>
                       Admin Quota & Seat Controls
                     </div>
                     <p className="text-muted small mb-3" style={{ fontSize: '0.75rem' }}>
@@ -463,19 +479,64 @@ export default function Schedules(){
                       </div>
                     ) : (
                       <div className="alert alert-info py-2 px-3 small mb-3" style={{ fontSize: '0.75rem' }}>
-                        👉 Select a seat on the left layout to lock or unlock it.
+                        Select a seat on the left layout to lock or unlock it.
                       </div>
                     )}
 
-                    <div className="pt-2 border-top" style={{ borderColor: '#E2E8F0', fontSize: '0.75rem' }}>
+                    {/* Exact Booked Seats List + Passenger Manifest */}
+                    <div className="pt-2 border-top mb-3" style={{ borderColor: 'var(--fe-border)', fontSize: '0.75rem' }}>
                       <div className="d-flex justify-content-between py-1">
-                        <span className="text-muted">Total Quota Locked:</span>
-                        <strong className="text-warning-emphasis">{seatView.locked?.length || 0} seats</strong>
+                        <span className="text-muted">Booked seats:</span>
+                        <strong style={{ color: 'var(--fe-danger)' }}>{seatView.taken?.length || 0} seats</strong>
                       </div>
-                      <div className="d-flex justify-content-between py-1">
-                        <span className="text-muted">Booked / Taken:</span>
-                        <strong>{seatView.taken?.length || 0} seats</strong>
+                      <div className="d-flex justify-content-between py-1 mb-2">
+                        <span className="text-muted">Quota locked:</span>
+                        <strong style={{ color: '#d97706' }}>{seatView.locked?.length || 0} seats</strong>
                       </div>
+
+                      {seatView.taken?.length > 0 && (
+                        <>
+                          <div className="text-muted mb-1">Exact booked seat numbers:</div>
+                          <div className="d-flex flex-wrap gap-1 mb-2">
+                            {seatView.taken.map((lab) => (
+                              <span
+                                key={lab}
+                                className="badge tabular-nums"
+                                style={{
+                                  background: 'var(--fe-danger-subtle)',
+                                  color: 'var(--fe-danger)',
+                                  border: '1px solid var(--fe-danger-border)',
+                                }}
+                              >
+                                {lab}
+                              </span>
+                            ))}
+                          </div>
+                        </>
+                      )}
+
+                      {seatView.passengers?.length > 0 && (
+                        <div className="mt-2" style={{ maxHeight: 170, overflowY: 'auto' }}>
+                          <table className="table table-sm mb-0" style={{ fontSize: '0.72rem' }}>
+                            <thead>
+                              <tr>
+                                <th>Seat</th>
+                                <th>Passenger</th>
+                                <th>Type</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {seatView.passengers.map((p, idx) => (
+                                <tr key={`${p.seat_label}-${idx}`}>
+                                  <td className="fw-semibold tabular-nums">{p.seat_label}</td>
+                                  <td>{p.passenger_name || 'Passenger'}</td>
+                                  <td className="text-capitalize text-muted">{p.source_type || 'online'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

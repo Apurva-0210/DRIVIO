@@ -333,7 +333,7 @@ export default function Home() {
             <div className="col-lg-5">
               <div
                 style={{
-                  background: '#ffffff',
+                  background: 'var(--fe-surface)',
                   border: '1px solid var(--fe-border)',
                   borderRadius: 'var(--fe-radius-xl)',
                   boxShadow: 'var(--fe-shadow-md)',
@@ -460,52 +460,52 @@ export default function Home() {
       </section>
 
       {/* Trust & Fleet Certification Strip */}
-      <section className="py-3" style={{ background: '#ffffff', borderBottom: '1px solid var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+      <section className="py-3" style={{ background: 'var(--fe-surface)', borderBottom: '1px solid var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
         <div className="container">
           <div className="row g-3 align-items-center justify-content-center">
             <div className="col-12 col-sm-6 col-lg-3">
-              <div className="d-flex align-items-center justify-content-start gap-2 p-2 rounded-2" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="d-flex align-items-center justify-content-start gap-2 p-2 rounded-2" style={{ background: 'var(--fe-bg)', border: '1px solid var(--fe-border)' }}>
                 <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(16, 185, 129, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <ShieldCheck size={22} color="#10B981" />
                 </div>
                 <div>
-                  <div className="fw-bold" style={{ fontSize: '0.84rem', color: '#0F172A', lineHeight: 1.2 }}>256-Bit SSL Encryption</div>
+                  <div className="fw-bold" style={{ fontSize: '0.84rem', color: 'var(--fe-text-primary)', lineHeight: 1.2 }}>256-Bit SSL Encryption</div>
                   <div className="text-muted" style={{ fontSize: '0.72rem' }}>Bank-grade payment security</div>
                 </div>
               </div>
             </div>
 
             <div className="col-12 col-sm-6 col-lg-3">
-              <div className="d-flex align-items-center justify-content-start gap-2 p-2 rounded-2" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="d-flex align-items-center justify-content-start gap-2 p-2 rounded-2" style={{ background: 'var(--fe-bg)', border: '1px solid var(--fe-border)' }}>
                 <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(36, 107, 253, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Navigation size={20} color="#246BFD" />
                 </div>
                 <div>
-                  <div className="fw-bold" style={{ fontSize: '0.84rem', color: '#0F172A', lineHeight: 1.2 }}>AIS-140 Certified GPS</div>
+                  <div className="fw-bold" style={{ fontSize: '0.84rem', color: 'var(--fe-text-primary)', lineHeight: 1.2 }}>AIS-140 Certified GPS</div>
                   <div className="text-muted" style={{ fontSize: '0.72rem' }}>Govt-approved telemetry & SOS</div>
                 </div>
               </div>
             </div>
 
             <div className="col-12 col-sm-6 col-lg-3">
-              <div className="d-flex align-items-center justify-content-start gap-2 p-2 rounded-2" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="d-flex align-items-center justify-content-start gap-2 p-2 rounded-2" style={{ background: 'var(--fe-bg)', border: '1px solid var(--fe-border)' }}>
                 <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(25, 197, 232, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <CheckCircle2 size={20} color="#0284C7" />
                 </div>
                 <div>
-                  <div className="fw-bold" style={{ fontSize: '0.84rem', color: '#0F172A', lineHeight: 1.2 }}>DRIVIO Seat Assurance</div>
+                  <div className="fw-bold" style={{ fontSize: '0.84rem', color: 'var(--fe-text-primary)', lineHeight: 1.2 }}>DRIVIO Seat Assurance</div>
                   <div className="text-muted" style={{ fontSize: '0.72rem' }}>Guaranteed manifest locking</div>
                 </div>
               </div>
             </div>
 
             <div className="col-12 col-sm-6 col-lg-3">
-              <div className="d-flex align-items-center justify-content-start gap-2 p-2 rounded-2" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="d-flex align-items-center justify-content-start gap-2 p-2 rounded-2" style={{ background: 'var(--fe-bg)', border: '1px solid var(--fe-border)' }}>
                 <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(139, 92, 246, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <FileText size={20} color="#8B5CF6" />
                 </div>
                 <div>
-                  <div className="fw-bold" style={{ fontSize: '0.84rem', color: '#0F172A', lineHeight: 1.2 }}>Digital Boarding Pass</div>
+                  <div className="fw-bold" style={{ fontSize: '0.84rem', color: 'var(--fe-text-primary)', lineHeight: 1.2 }}>Digital Boarding Pass</div>
                   <div className="text-muted" style={{ fontSize: '0.72rem' }}>Instant QR & PDF download</div>
                 </div>
               </div>
@@ -515,7 +515,7 @@ export default function Home() {
       </section>
 
       {/* Network Corridors */}
-      <section className="py-5" style={{ background: '#ffffff', borderBottom: '1px solid var(--fe-border)' }}>
+      <section className="py-5" style={{ background: 'var(--fe-surface)', borderBottom: '1px solid var(--fe-border)' }}>
         <div className="container">
           <div className="d-flex align-items-baseline justify-content-between mb-4">
             <div>
@@ -657,7 +657,7 @@ export default function Home() {
       </section>
 
       {/* Traveler Reviews */}
-      <section className="py-5" style={{ background: '#ffffff' }}>
+      <section className="py-5" style={{ background: 'var(--fe-surface)' }}>
         <div className="container">
           <div className="d-flex align-items-baseline justify-content-between mb-4">
             <div>

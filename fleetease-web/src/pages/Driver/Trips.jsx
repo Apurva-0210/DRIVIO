@@ -110,17 +110,16 @@ const DriverTrips = () => {
   }
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">My Trips</h1>
+    <div className="container py-4">
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <h3 className="mb-0">My Trips</h3>
       </div>
 
-      <div className="bg-white shadow overflow-hidden sm:rounded-lg
-      ">
-        <ul className="divide-y divide-gray-200">
+      <div className="card overflow-hidden">
+        <ul className="list-group list-group-flush">
           {trips.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-gray-500">No trips found</p>
+            <div className="text-center py-5 text-muted">
+              <p className="mb-0">No trips assigned yet</p>
             </div>
           ) : (
             trips.map((trip) => (

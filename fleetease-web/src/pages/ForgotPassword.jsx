@@ -27,7 +27,7 @@ export default function ForgotPassword() {
       <div
         className="p-4 p-md-5 bg-white rounded-4 border"
         style={{
-          borderColor: '#E2E8F0',
+          borderColor: 'var(--fe-border)',
           boxShadow: '0 4px 20px rgba(16, 27, 53, 0.06)',
         }}
       >
@@ -40,7 +40,7 @@ export default function ForgotPassword() {
             <ArrowLeft size={13} />
             <span>Back to sign in</span>
           </Link>
-          <h2 className="h4 fw-bold mb-1" style={{ color: '#0F172A', letterSpacing: '-0.3px' }}>
+          <h2 className="h4 fw-bold mb-1" style={{ color: 'var(--fe-text-primary)', letterSpacing: '-0.3px' }}>
             Forgot your password?
           </h2>
           <p className="text-muted small mb-0" style={{ fontSize: '0.8125rem' }}>
@@ -61,7 +61,7 @@ export default function ForgotPassword() {
         ) : (
           <form onSubmit={submit}>
             <div className="mb-4">
-              <label className="form-label" style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155' }}>
+              <label className="form-label" style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--fe-text-secondary)' }}>
                 Account email
               </label>
               <div className="input-group">
@@ -84,7 +84,7 @@ export default function ForgotPassword() {
               className="btn btn-accent w-100 d-flex align-items-center justify-content-center gap-2 py-2 text-white"
               disabled={loading}
               style={{
-                background: 'linear-gradient(135deg, #246BFD, #0052e0)',
+                background: 'var(--fe-accent)',
                 fontSize: '0.875rem',
                 fontWeight: 600,
                 height: 42,
@@ -97,7 +97,7 @@ export default function ForgotPassword() {
           </form>
         )}
 
-        <div className="text-center mt-4 pt-3 border-top" style={{ borderColor: '#E2E8F0', fontSize: '0.8125rem' }}>
+        <div className="text-center mt-4 pt-3 border-top" style={{ borderColor: 'var(--fe-border)', fontSize: '0.8125rem' }}>
           <span className="text-muted">Remember your password? </span>
           <Link to="/login" className="text-decoration-none fw-semibold" style={{ color: '#246BFD' }}>
             Sign in

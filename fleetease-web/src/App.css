@@ -1,6 +1,4 @@
 /* Base and Reset */
-@import './styles/theme.css';
-
 * {
   box-sizing: border-box;
 }
@@ -10,12 +8,15 @@ html, body {
   padding: 0;
   background-color: var(--fe-bg);
   color: var(--fe-text-primary);
+  overflow-x: clip;
+  max-width: 100vw;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 /* Navbar */
 .navbar-fleetease,
 .navbar-drivio {
-  background-color: #ffffff;
+  background-color: var(--fe-surface);
   border-bottom: 1px solid var(--fe-border);
   padding: 12px 24px;
 }
@@ -38,14 +39,14 @@ html, body {
 
 .navbar-fleetease .nav-link.active,
 .navbar-drivio .nav-link.active {
-  color: var(--drivio-blue);
+  color: var(--fe-accent);
   background-color: var(--fe-accent-subtle);
   font-weight: 600;
 }
 
 /* Hero */
 .hero-transit {
-  background: linear-gradient(180deg, #ffffff 0%, var(--fe-bg) 100%);
+  background: linear-gradient(180deg, var(--fe-surface) 0%, var(--fe-bg) 100%);
   border-bottom: 1px solid var(--fe-border);
   padding: 48px 0 56px 0;
 }
@@ -72,8 +73,8 @@ html, body {
 }
 
 .nav-tabs .nav-link.active {
-  color: var(--drivio-blue);
-  border-bottom: 2px solid var(--drivio-blue);
+  color: var(--fe-accent);
+  border-bottom: 2px solid var(--fe-accent);
   background: transparent;
   font-weight: 600;
 }
@@ -84,7 +85,7 @@ html, body {
 }
 
 .gallery-card {
-  background: #ffffff;
+  background: var(--fe-surface);
   border-radius: var(--fe-radius-md);
   overflow: hidden;
   border: 1px solid var(--fe-border);
@@ -92,12 +93,12 @@ html, body {
 }
 
 .gallery-card:hover {
-  border-color: var(--drivio-blue);
+  border-color: var(--fe-accent);
   box-shadow: var(--fe-shadow-sm);
 }
 
 .gallery-card-img {
-  aspect-ratio: 16/10;
+  aspect-ratio: 4 / 3;
   background: var(--fe-surface-raised);
   overflow: hidden;
 }
@@ -122,7 +123,7 @@ html, body {
 
 /* Seat map tactile components */
 .seat-cabin {
-  background: #ffffff;
+  background: var(--fe-surface);
   border: 1px solid var(--fe-border);
   border-radius: var(--fe-radius-lg);
   padding: 20px;
@@ -139,21 +140,21 @@ html, body {
   align-items: center;
   justify-content: center;
   border: 1px solid var(--fe-border);
-  background: #ffffff;
+  background: var(--fe-surface);
   color: var(--fe-text-secondary);
   transition: all 120ms ease;
 }
 
 .seat-btn:hover:not(:disabled) {
-  border-color: var(--drivio-blue);
-  color: var(--drivio-blue);
+  border-color: var(--fe-accent);
+  color: var(--fe-accent);
   background: var(--fe-accent-subtle);
 }
 
 .seat-btn.selected {
-  background: var(--drivio-blue);
+  background: var(--fe-accent);
   color: #ffffff;
-  border-color: var(--drivio-blue);
+  border-color: var(--fe-accent);
 }
 
 .seat-btn:disabled,
@@ -167,7 +168,7 @@ html, body {
 
 /* Digital Ticket Card */
 .ticket-stub {
-  background: #ffffff;
+  background: var(--fe-surface);
   border: 1px solid var(--fe-border);
   border-radius: var(--fe-radius-lg);
   overflow: hidden;

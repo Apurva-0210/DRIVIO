@@ -83,6 +83,9 @@ function createInMemoryDb() {
       agent_code TEXT,
       license_number TEXT,
       license_expiry DATE,
+      mfa_enabled BOOLEAN DEFAULT FALSE,
+      mfa_secret TEXT,
+      mfa_backup_codes TEXT,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -131,6 +134,7 @@ function createInMemoryDb() {
       driver_id INT,
       vehicle_id INT,
       route_id INT,
+      schedule_id INT,
       pickup_location TEXT,
       drop_location TEXT,
       booking_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -140,7 +144,12 @@ function createInMemoryDb() {
       booking_type VARCHAR(10) DEFAULT 'B2C',
       company_name VARCHAR(255),
       company_contact VARCHAR(100),
-      approval_status VARCHAR(20) DEFAULT 'approved'
+      approval_status VARCHAR(20) DEFAULT 'approved',
+      cancelled_at TIMESTAMP,
+      cancelled_by_role VARCHAR(30),
+      cancelled_by_user INT,
+      cancel_reason TEXT,
+      refund_amount NUMERIC
     );
 
     CREATE TABLE payments (
@@ -191,6 +200,9 @@ function createInMemoryDb() {
       seats TEXT,
       amount NUMERIC,
       payment_method VARCHAR(10) DEFAULT 'cash',
+      status VARCHAR(30) DEFAULT 'confirmed',
+      cancelled_at TIMESTAMP,
+      refund_amount NUMERIC,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -302,6 +314,16 @@ function createInMemoryDb() {
       expires_at TIMESTAMP NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE admin_seat_locks (
+      id SERIAL PRIMARY KEY,
+      schedule_id INT NOT NULL,
+      seat_label VARCHAR(20) NOT NULL,
+      reason TEXT DEFAULT 'Admin Quota',
+      locked_by INT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(schedule_id, seat_label)
+    );
   `);
 
   const pg = mem.adapters.createPg();
@@ -368,52 +390,81 @@ function createInMemoryDb() {
     { number: 'BR-01-EXP-1102', type: 'AC Seater 2x2', cap: 44, status: 'available', driver_id: 5 },
     { number: 'BR-01-VOL-2401', type: 'AC Multi-Axle Volvo', cap: 40, status: 'in-transit', driver_id: 6 },
     { number: 'BR-01-SLP-3904', type: '2x1 Luxury Sleeper', cap: 32, status: 'available', driver_id: null },
-    { number: 'DL-01-EXP-5520', type: 'AC Seater 2x2', cap: 44, status: 'available', driver_id: null },
-    { number: 'MH-02-VOL-8811', type: 'AC Multi-Axle Volvo', cap: 40, status: 'available', driver_id: null },
+    { number: 'DL-01-EXP-5520', type: 'AC Seater 2x2', cap: 44, status: 'available', driver_id: 6 },
+    { number: 'MH-02-VOL-8811', type: 'AC Multi-Axle Volvo', cap: 40, status: 'available', driver_id: 5 },
     { number: 'KA-05-SLP-9900', type: '2x1 Luxury Sleeper', cap: 32, status: 'available', driver_id: null },
   ];
 
-  vehicles.forEach((v) => {
+  vehicles.forEach((v, idx) => {
+    const assignedDriver = idx === 0 || idx === 1 || idx === 2 ? 5 : v.driver_id;
     pool.query(
       'INSERT INTO vehicles (vehicle_number, type, capacity, status, assigned_driver_id) VALUES ($1, $2, $3, $4, $5)',
-      [v.number, v.type, v.cap, v.status, v.driver_id]
+      [v.number, v.type, v.cap, v.status, assignedDriver]
     ).catch(() => {});
   });
 
-  // Seed schedules
+  // Seed schedules with proper vehicle_id linkage
   const now = new Date();
   const todayStr = now.toISOString().split('T')[0];
   const schedules = [
-    { route_id: 1, bus_number: 'BR-01-EXP-1102', bus_type: 'AC Seater 2x2', departure: `${todayStr} 06:30:00`, arrival: `${todayStr} 12:00:00` },
-    { route_id: 1, bus_number: 'BR-01-VOL-2401', bus_type: 'AC Multi-Axle Volvo', departure: `${todayStr} 10:00:00`, arrival: `${todayStr} 15:30:00` },
-    { route_id: 1, bus_number: 'BR-01-SLP-3904', bus_type: '2x1 Luxury Sleeper', departure: `${todayStr} 21:30:00`, arrival: `${todayStr} 03:30:00` },
-    { route_id: 3, bus_number: 'DL-01-EXP-5520', bus_type: 'AC Seater 2x2', departure: `${todayStr} 07:00:00`, arrival: `${todayStr} 11:45:00` },
-    { route_id: 5, bus_number: 'MH-02-VOL-8811', bus_type: 'AC Multi-Axle Volvo', departure: `${todayStr} 08:00:00`, arrival: `${todayStr} 11:15:00` },
+    { route_id: 1, vehicle_id: 1, bus_number: 'BR-01-EXP-1102', bus_type: 'AC Seater 2x2', departure: `${todayStr} 06:30:00`, arrival: `${todayStr} 12:00:00` },
+    { route_id: 1, vehicle_id: 2, bus_number: 'BR-01-VOL-2401', bus_type: 'AC Multi-Axle Volvo', departure: `${todayStr} 10:00:00`, arrival: `${todayStr} 15:30:00` },
+    { route_id: 1, vehicle_id: 3, bus_number: 'BR-01-SLP-3904', bus_type: '2x1 Luxury Sleeper', departure: `${todayStr} 21:30:00`, arrival: `${todayStr} 03:30:00` },
+    { route_id: 3, vehicle_id: 4, bus_number: 'DL-01-EXP-5520', bus_type: 'AC Seater 2x2', departure: `${todayStr} 07:00:00`, arrival: `${todayStr} 11:45:00` },
+    { route_id: 5, vehicle_id: 5, bus_number: 'MH-02-VOL-8811', bus_type: 'AC Multi-Axle Volvo', departure: `${todayStr} 08:00:00`, arrival: `${todayStr} 11:15:00` },
   ];
 
   schedules.forEach((s) => {
     pool.query(
-      'INSERT INTO schedules (route_id, bus_number, bus_type, departure, arrival, status) VALUES ($1, $2, $3, $4, $5, $6)',
-      [s.route_id, s.bus_number, s.bus_type, s.departure, s.arrival, 'active']
+      'INSERT INTO schedules (route_id, vehicle_id, bus_number, bus_type, departure, arrival, status) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+      [s.route_id, s.vehicle_id, s.bus_number, s.bus_type, s.departure, s.arrival, 'active']
     ).catch(() => {});
   });
 
-  // Seed bookings & payments for admin/manager analytics
+  // Seed bookings & payments properly linked to schedule_id + booking_seats
   const seedBookings = [
-    { customer_id: 11, vehicle_id: 1, route_id: 1, fare: 650, status: 'confirmed', pStatus: 'paid' },
-    { customer_id: 11, vehicle_id: 2, route_id: 1, fare: 1300, status: 'confirmed', pStatus: 'paid' },
-    { customer_id: 12, vehicle_id: 3, route_id: 1, fare: 850, status: 'confirmed', pStatus: 'paid' },
+    {
+      customer_id: 11, vehicle_id: 1, route_id: 1, schedule_id: 1,
+      pickup: 'Patna Junction', drop: 'Purnea Bus Stand', fare: 1300, status: 'confirmed', pStatus: 'paid',
+      seats: [
+        { label: '2A', price: 650, name: 'Apurva Sharma', age: 26, gender: 'Male' },
+        { label: '2B', price: 650, name: 'Neha Sharma', age: 24, gender: 'Female' },
+      ],
+    },
+    {
+      customer_id: 12, vehicle_id: 1, route_id: 1, schedule_id: 1,
+      pickup: 'Patna Junction', drop: 'Begusarai Bypass', fare: 1300, status: 'confirmed', pStatus: 'paid',
+      seats: [
+        { label: '3A', price: 650, name: 'Vikram Patel', age: 31, gender: 'Male' },
+        { label: '3B', price: 650, name: 'Riya Patel', age: 29, gender: 'Female' },
+      ],
+    },
+    {
+      customer_id: 11, vehicle_id: 3, route_id: 1, schedule_id: 3,
+      pickup: 'Patna Junction', drop: 'Purnea Bus Stand', fare: 1700, status: 'confirmed', pStatus: 'paid',
+      seats: [
+        { label: 'L1A', price: 850, name: 'Apurva Sharma', age: 26, gender: 'Male' },
+        { label: 'U1A', price: 850, name: 'Suresh Menon', age: 34, gender: 'Male' },
+      ],
+    },
   ];
 
   seedBookings.forEach((b, idx) => {
+    const bookingId = idx + 1;
     pool.query(
-      'INSERT INTO bookings (customer_id, vehicle_id, route_id, fare, status, payment_status) VALUES ($1, $2, $3, $4, $5, $6)',
-      [b.customer_id, b.vehicle_id, b.route_id, b.fare, b.status, b.pStatus]
+      'INSERT INTO bookings (customer_id, vehicle_id, route_id, schedule_id, pickup_location, drop_location, fare, status, payment_status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+      [b.customer_id, b.vehicle_id, b.route_id, b.schedule_id, b.pickup, b.drop, b.fare, b.status, b.pStatus]
     ).then(() => {
       pool.query(
         'INSERT INTO payments (booking_id, amount, method, status) VALUES ($1, $2, $3, $4)',
-        [idx + 1, b.fare, 'card', 'success']
+        [bookingId, b.fare, 'card', 'success']
       ).catch(() => {});
+      b.seats.forEach((st) => {
+        pool.query(
+          'INSERT INTO booking_seats (booking_id, seat_label, price, status, passenger_name, passenger_age, passenger_gender) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+          [bookingId, st.label, st.price, 'booked', st.name, st.age, st.gender]
+        ).catch(() => {});
+      });
     }).catch(() => {});
   });
 

@@ -1,7 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const auth = require('../middleware/auth');
-const jwt = require('jsonwebtoken');
+const { verifyAuthToken } = require('../utils/security');
 const router = express.Router();
 
 router.post('/', async (req, res) => {
@@ -14,7 +14,7 @@ router.post('/', async (req, res) => {
     if (authz && authz.startsWith('Bearer ')){
       const token = authz.slice(7);
       try{
-        const dec = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+        const dec = verifyAuthToken(token);
         if (dec?.role === 'admin') return res.status(403).json({ error: 'Admins cannot post contact messages' });
       }catch{}
     }

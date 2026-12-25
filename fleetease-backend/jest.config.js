@@ -2,6 +2,7 @@ module.exports = {
   testEnvironment: 'node',
   setupFilesAfterEnv: ['<rootDir>/__tests__/setup.js'],
   testMatch: ['**/__tests__/**/*.test.js'],
+  transformIgnorePatterns: ['/node_modules/(?!(@scure|@noble|@otplib|otplib)/)'],
   collectCoverage: true,
   coverageDirectory: 'coverage',
   collectCoverageFrom: [

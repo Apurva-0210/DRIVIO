@@ -223,7 +223,7 @@ export default function BookingSearch() {
       <div
         className="p-3 mb-4 rounded"
         style={{
-          background: '#ffffff',
+          background: 'var(--fe-surface)',
           border: '1px solid var(--fe-border)',
           boxShadow: 'var(--fe-shadow-xs)',
         }}

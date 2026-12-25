@@ -1,7 +1,8 @@
 import React from 'react';
 import api from '../../utils/api';
 import { useNavigate, useLocation } from 'react-router-dom';
-import SeatMap from '../../components/SeatMap';
+import SeatMap, { inferSeatLayout } from '../../components/SeatMap';
+import { toast } from '../../components/Toast';
 import { socket } from '../../utils/socket';
 
 const defaultSources = ['Patna', 'Delhi', 'Mumbai', 'Bengaluru', 'Kolkata', 'Hyderabad', 'Pune', 'Jaipur', 'Muzaffarpur', 'Gaya', 'Chennai', 'Purnea'];
@@ -65,12 +66,9 @@ export default function AgentTrips(){
   React.useEffect(()=>{
     if (!form.schedule_id) { setLayoutType('2x2'); setUpperDeck(false); return; }
     const sel = schedules.find(s=> String(s.schedule_id)===String(form.schedule_id));
-    const t = (sel?.seat_layout || sel?.bus_type || sel?.vehicle_type || '').toString().toLowerCase();
-    let lt = '2x2';
-    if (t.includes('luxury')) lt = '2x1_luxury';
-    else if (t.includes('sleeper') || t.includes('2x1')) lt = '2x1_sleeper';
-    setLayoutType(lt);
-    setUpperDeck(lt !== '2x2');
+    const meta = inferSeatLayout(sel);
+    setLayoutType(meta.layoutType);
+    setUpperDeck(meta.upperDeck);
     setSelected([]);
   },[form.schedule_id, schedules]);
 
@@ -101,6 +99,10 @@ export default function AgentTrips(){
 
   const submit = async (e)=>{
     e.preventDefault();
+    if (!source || !destination || source === destination) {
+      toast('Source and destination must be different cities', 'error');
+      return;
+    }
     try{
       setSubmitting(true);
       const seatArr = selected.map(x=>x.trim()).filter(Boolean);
@@ -139,7 +141,12 @@ export default function AgentTrips(){
           <div className="row g-2 align-items-end">
             <div className="col-md-3">
               <label className="form-label">Source</label>
-              <select className="form-select" value={source} onChange={e=>{ setSource(e.target.value); setDestination(''); setSchedules([]); }}>
+              <select className="form-select" value={source} onChange={e=>{
+                const nextSrc = e.target.value;
+                setSource(nextSrc);
+                if (destination === nextSrc) setDestination('');
+                setSchedules([]);
+              }}>
                 <option value="">Select source</option>
                 {cities.sources.map(c=> <option key={c} value={c}>{c}</option>)}
               </select>
@@ -148,7 +155,7 @@ export default function AgentTrips(){
               <label className="form-label">Destination</label>
               <select className="form-select" value={destination} onChange={e=>setDestination(e.target.value)} disabled={!source}>
                 <option value="">Select destination</option>
-                {cities.destinations.map(c=> <option key={c} value={c}>{c}</option>)}
+                {cities.destinations.filter((c) => c !== source).map(c=> <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
             <div className="col-md-3">
@@ -179,14 +186,14 @@ export default function AgentTrips(){
             <div className="col-md-3"><input className="form-control" placeholder="Schedule ID" value={form.schedule_id} disabled /></div>
             <div className="col-12">
               <SeatMap layoutType={layoutType} upperDeck={upperDeck} rows={10} selected={selected} onToggle={toggleSeat} disabledSeats={taken} />
-              <div className="d-flex justify-content-between small text-muted">
-                <div>Legend: <span className="badge bg-secondary me-1">Taken</span> <span className="badge bg-success me-1">Selected</span> <span className="badge bg-light text-dark">Available</span></div>
-                <div>Per seat: ₹{perSeatFare || '—'} • Seats: {selected.length} • Total: ₹{autoAmount || '—'}</div>
+              <div className="d-flex flex-wrap justify-content-between small text-muted mt-2">
+                <div>Selected: {selected.length ? selected.join(', ') : 'None selected'}</div>
+                <div className="tabular-nums">Per seat: {perSeatFare ? `₹${perSeatFare}` : 'Pending'} • Total: {autoAmount ? `₹${autoAmount}` : 'Pending'}</div>
               </div>
             </div>
             <div className="col-md-2">
               <input className="form-control" placeholder="Amount" value={form.amount} onChange={e=>setForm(f=>({...f, amount:e.target.value}))} required/>
-              <div className="form-text">Auto: {autoAmount || '—'}</div>
+              <div className="form-text">{autoAmount ? `Calculated: ₹${autoAmount}` : 'Enter fare'}</div>
             </div>
             <div className="col-md-2">
               <select className="form-select" value={form.payment_method} onChange={e=>setForm(f=>({...f, payment_method:e.target.value}))}>
@@ -202,8 +209,8 @@ export default function AgentTrips(){
             <div className="col-md-2 d-grid"><button className="btn btn-accent" disabled={submitting || !form.schedule_id || !selected.length || !form.amount}>Create Booking</button></div>
           </form>
           <div className="d-flex justify-content-between small text-muted mt-1">
-            <div>Route ID: <span className="fw-semibold">{form.route_id || '—'}</span></div>
-            <div>Taken seats: {taken.length? taken.join(', ') : '—'}</div>
+            <div>Route ID: <span className="fw-semibold">{form.route_id || 'Select schedule'}</span></div>
+            <div>Booked seats: {taken.length ? taken.join(', ') : 'None booked yet'}</div>
           </div>
         </div>
       </div>

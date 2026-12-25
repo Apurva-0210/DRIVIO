@@ -5,7 +5,7 @@ import { ShieldCheck, Clock, MapPin } from 'lucide-react';
 
 export default function Footer() {
   return (
-    <footer style={{ backgroundColor: '#ffffff', borderTop: '1px solid var(--fe-border)', marginTop: 'auto' }}>
+    <footer style={{ backgroundColor: 'var(--fe-surface)', borderTop: '1px solid var(--fe-border)', marginTop: 'auto' }}>
       <div className="container py-5">
         <div className="row g-4 justify-content-between">
           <div className="col-lg-4 col-md-6">

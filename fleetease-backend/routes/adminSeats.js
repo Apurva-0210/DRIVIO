@@ -1,145 +1,151 @@
 const pool = require('../db');
-module.exports = async (req, res) => {
-  try{
+
+function cleanSeatLabel(raw) {
+  return String(raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/^SEAT[-_\s]*/, '')
+    .replace(/[^A-Z0-9]/g, '');
+}
+
+async function gatherScheduleSeatDetails(sid) {
+  const passengerMap = new Map(); // normalized seat_label -> passenger detail
+  const lockedSeats = [];
+
+  // 1. Direct online bookings linked by schedule_id
+  const onlineQ = await pool.query(
+    `SELECT bs.seat_label, bs.passenger_name, bs.passenger_age, bs.passenger_gender,
+            b.booking_id, b.pickup_location, b.drop_location, b.status
+     FROM booking_seats bs
+     JOIN bookings b ON b.booking_id = bs.booking_id
+     WHERE b.schedule_id = $1
+       AND (b.status IS NULL OR b.status != 'cancelled')
+     ORDER BY bs.id ASC`,
+    [sid]
+  ).catch(() => ({ rows: [] }));
+
+  for (const row of onlineQ.rows) {
+    const label = cleanSeatLabel(row.seat_label);
+    if (!label) continue;
+    passengerMap.set(label, {
+      seat_label: label,
+      passenger_name: row.passenger_name || 'Passenger',
+      passenger_age: row.passenger_age || null,
+      passenger_gender: row.passenger_gender || null,
+      source_type: 'online',
+      booking_id: row.booking_id,
+      pickup_location: row.pickup_location || '',
+      drop_location: row.drop_location || '',
+    });
+  }
+
+  // 2. Fallback: online bookings linked by vehicle_id / route_id on the same departure date
+  const sch = await pool.query('SELECT route_id, vehicle_id, departure, bus_type FROM schedules WHERE schedule_id=$1', [sid]).catch(() => ({ rows: [] }));
+  const scheduleRow = sch.rows[0] || null;
+  if (scheduleRow?.departure) {
+    const fallbackQ = await pool.query(
+      `SELECT bs.seat_label, bs.passenger_name, bs.passenger_age, bs.passenger_gender,
+              b.booking_id, b.pickup_location, b.drop_location
+       FROM booking_seats bs
+       JOIN bookings b ON b.booking_id = bs.booking_id
+       WHERE ((b.vehicle_id IS NOT NULL AND b.vehicle_id = $1) OR (b.route_id IS NOT NULL AND b.route_id = $2))
+         AND DATE(b.booking_time) = DATE($3)
+         AND (b.status IS NULL OR b.status != 'cancelled')`,
+      [scheduleRow.vehicle_id || null, scheduleRow.route_id || null, scheduleRow.departure]
+    ).catch(() => ({ rows: [] }));
+
+    for (const row of fallbackQ.rows) {
+      const label = cleanSeatLabel(row.seat_label);
+      if (!label || passengerMap.has(label)) continue;
+      passengerMap.set(label, {
+        seat_label: label,
+        passenger_name: row.passenger_name || 'Passenger',
+        passenger_age: row.passenger_age || null,
+        passenger_gender: row.passenger_gender || null,
+        source_type: 'online',
+        booking_id: row.booking_id,
+        pickup_location: row.pickup_location || '',
+        drop_location: row.drop_location || '',
+      });
+    }
+  }
+
+  // 3. Offline counter bookings
+  const offQ = await pool.query(
+    `SELECT id, customer_name, customer_phone, seats, payment_method
+     FROM offline_bookings
+     WHERE schedule_id = $1
+       AND (status IS NULL OR status != 'cancelled')`,
+    [sid]
+  ).catch(() => ({ rows: [] }));
+
+  for (const row of offQ.rows) {
+    const seatTokens = String(row.seats || '').split(',').map(cleanSeatLabel).filter(Boolean);
+    for (const label of seatTokens) {
+      if (passengerMap.has(label)) continue;
+      passengerMap.set(label, {
+        seat_label: label,
+        passenger_name: row.customer_name || 'Counter Guest',
+        passenger_age: null,
+        passenger_gender: null,
+        source_type: 'offline',
+        booking_id: `OB-${row.id}`,
+        pickup_location: 'Terminal Counter',
+        drop_location: '',
+      });
+    }
+  }
+
+  // 4. Admin quota locked seats
+  const lockQ = await pool.query(
+    'SELECT seat_label, reason FROM admin_seat_locks WHERE schedule_id=$1 ORDER BY id ASC',
+    [sid]
+  ).catch(() => ({ rows: [] }));
+
+  for (const row of lockQ.rows) {
+    const label = cleanSeatLabel(row.seat_label);
+    if (label) lockedSeats.push({ seat_label: label, reason: row.reason || 'Admin Quota' });
+  }
+
+  const bookedSeats = Array.from(passengerMap.keys()).sort();
+  const lockedLabels = lockedSeats.map((l) => l.seat_label);
+
+  return {
+    schedule_id: sid,
+    bus_type: scheduleRow?.bus_type || null,
+    bookedSeats,
+    exactCount: bookedSeats.length,
+    lockedSeats: lockedLabels,
+    lockedDetails: lockedSeats,
+    passengers: Array.from(passengerMap.values()).sort((a, b) => a.seat_label.localeCompare(b.seat_label)),
+  };
+}
+
+// Default handler: GET /api/v1/seats/:schedule_id (exact unique booked + locked labels, NO 3x bloat!)
+const seatListHandler = async (req, res) => {
+  try {
     const sid = Number(req.params.schedule_id);
-    if (!Number.isFinite(sid)) return res.status(400).json({ error:'Invalid schedule_id' });
-    const set = new Set();
-    // Discover column existence to avoid 500s
-    const cols = (await pool.query(`
-      SELECT table_name, column_name FROM information_schema.columns
-      WHERE table_name IN ('booking_seats','bookings') AND column_name='schedule_id'
-    `)).rows.reduce((acc, r)=>{ acc[`${r.table_name}.${r.column_name}`]=true; return acc; }, {});
-    // Online seats (direct schedule_id on booking_seats)
-    if (cols['booking_seats.schedule_id']){
-      const q1 = await pool.query('SELECT seat_label FROM booking_seats WHERE schedule_id=$1',[sid]);
-      for (const r of q1.rows){ if (r.seat_label) set.add(String(r.seat_label).trim().toUpperCase()); }
-    }
-    // Online seats (bookings.schedule_id -> booking_seats)
-    if (cols['bookings.schedule_id']){
-      const q2 = await pool.query('SELECT bs.seat_label FROM booking_seats bs JOIN bookings b ON b.booking_id=bs.booking_id WHERE b.schedule_id=$1',[sid]);
-      for (const r of q2.rows){ if (r.seat_label) set.add(String(r.seat_label).trim().toUpperCase()); }
-    }
-    // Offline seats from offline_bookings
-    await pool.query(`CREATE TABLE IF NOT EXISTS offline_bookings (
-      id SERIAL PRIMARY KEY,
-      agent_user_id INT,
-      customer_name TEXT,
-      customer_phone TEXT,
-      route_id INT,
-      schedule_id INT,
-      seats TEXT,
-      amount NUMERIC,
-      payment_method VARCHAR(10),
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )`);
-    const offQ = await pool.query('SELECT seats FROM offline_bookings WHERE schedule_id=$1',[sid]);
-    for (const row of offQ.rows){
-      String(row.seats||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=> set.add(s.toUpperCase()))
-    }
-    // Admin locked seats (Admin Quota)
-    try {
-      await pool.query(`CREATE TABLE IF NOT EXISTS admin_seat_locks (
-        id SERIAL PRIMARY KEY,
-        schedule_id INT NOT NULL,
-        seat_label VARCHAR(20) NOT NULL,
-        reason TEXT DEFAULT 'Admin Quota',
-        locked_by INT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UNIQUE(schedule_id, seat_label)
-      )`);
-      const lockQ = await pool.query('SELECT seat_label FROM admin_seat_locks WHERE schedule_id=$1', [sid]);
-      for (const row of lockQ.rows) {
-        if (row.seat_label) set.add(String(row.seat_label).trim().toUpperCase());
-      }
-    } catch (_) {}
-    // Also try to read seats from bookings.* CSV columns if present
-    const colsQ = await pool.query(`
-      SELECT column_name FROM information_schema.columns
-      WHERE table_name='bookings' AND column_name IN ('seats','seat_labels','selected_seats','seat_numbers')
-    `);
-    const cols2 = colsQ.rows.map(r=> r.column_name);
-    if (cols2.length){
-      const selectCols = cols2.map(c=> `COALESCE(${c}, '') AS ${c}`).join(',');
-      let bq;
-      if (cols['bookings.schedule_id']) bq = await pool.query(`SELECT ${selectCols} FROM bookings WHERE schedule_id=$1`, [sid]);
-      else bq = await pool.query(`SELECT ${selectCols} FROM bookings WHERE 1=0`); // empty when no schedule_id
-      for (const row of bq.rows){
-        for (const c of cols2){
-          const raw = row[c];
-          if (!raw) continue;
-          String(raw).split(',').map(s=>s.trim()).filter(Boolean).forEach(s=> set.add(s.toUpperCase()));
-        }
-      }
-    }
-    console.log(`Loaded ${set.size} seats for schedule ${sid}`);
-    // Additional aggregation: by schedule's route_id and travel date (covers flows without schedule_id/vehicle_id linkage)
-    const sch = await pool.query('SELECT route_id, vehicle_id, departure FROM schedules WHERE schedule_id=$1',[sid]);
-    if (sch.rows[0]){
-      const { route_id, vehicle_id, departure } = sch.rows[0];
-      if (departure){
-        // by route + date
-        const bksByRoute = await pool.query(
-          `SELECT b.booking_id FROM bookings b
-           WHERE ($1::INT IS NULL OR b.route_id=$1)
-             AND DATE(b.booking_time)=DATE($2)
-             AND (b.status IS NULL OR b.status IN ('pending','confirmed','completed'))`,
-          [route_id||null, departure]
-        );
-        if (bksByRoute.rows.length){
-          const ids = bksByRoute.rows.map(x=> x.booking_id);
-          const ph = ids.map((_,i)=> `$${i+1}`).join(',');
-          const seatRows = await pool.query(`SELECT bs.seat_label FROM booking_seats bs WHERE bs.booking_id IN (${ph})`, ids);
-          for (const r of seatRows.rows){ if (r.seat_label) set.add(String(r.seat_label).trim().toUpperCase()); }
-          // CSV seat columns
-          const colsQ2 = await pool.query(`
-            SELECT column_name FROM information_schema.columns
-            WHERE table_name='bookings' AND column_name IN ('seats','seat_labels','selected_seats','seat_numbers')
-          `);
-          const csvCols = colsQ2.rows.map(r=> r.column_name);
-          if (csvCols.length){
-            const sel = csvCols.map(c=> `COALESCE(${c}, '') AS ${c}`).join(',');
-            const bq2 = await pool.query(`SELECT ${sel} FROM bookings WHERE booking_id IN (${ph})`, ids);
-            for (const row of bq2.rows){
-              for (const c of csvCols){
-                const raw = row[c]; if (!raw) continue;
-                String(raw).split(',').map(s=>s.trim()).filter(Boolean).forEach(s=> set.add(s.toUpperCase()));
-              }
-            }
-          }
-        }
-        // Also include by vehicle_id + date (if present)
-        if (vehicle_id){
-          const bks = await pool.query(
-            `SELECT b.booking_id FROM bookings b
-             WHERE b.vehicle_id=$1 AND DATE(b.booking_time) = DATE($2)
-               AND (b.status IS NULL OR b.status IN ('pending','confirmed','completed'))`,
-            [vehicle_id, departure]
-          );
-          if (bks.rows.length){
-            const ids = bks.rows.map(x=> x.booking_id);
-            const placeholders = ids.map((_,i)=> `$${i+1}`).join(',');
-            const seatRows = await pool.query(
-              `SELECT bs.seat_label FROM booking_seats bs WHERE bs.booking_id IN (${placeholders})`,
-              ids
-            );
-            for (const r of seatRows.rows){ if (r.seat_label) set.add(String(r.seat_label).trim().toUpperCase()); }
-          }
-        }
-      }
-    }
-    // Normalize seat labels to SeatMap format
-    const final = new Set();
-    for (const raw of set){
-      let lab = String(raw).trim().toUpperCase();
-      // strip common prefixes and non-alphanumerics
-      lab = lab.replace(/^SEAT[-_\s]*/,'').replace(/[^A-Z0-9]/g,'');
-      final.add(lab);
-      // number-first (1A) -> add L1A and U1A
-      if (/^[0-9]+[A-Z]$/.test(lab)) { final.add('L'+lab); final.add('U'+lab); }
-      // letter-first (A1) -> add L1A and U1A
-      const m = lab.match(/^([A-Z])([0-9]+)$/);
-      if (m) { final.add('L'+m[2]+m[1]); final.add('U'+m[2]+m[1]); }
-    }
-    res.json(Array.from(final));
-  }catch(e){ res.status(500).json({ error:'Failed to load seats', details: e.message }); }
+    if (!Number.isInteger(sid) || sid <= 0) return res.status(400).json({ error: 'Invalid schedule_id' });
+    const details = await gatherScheduleSeatDetails(sid);
+    const combined = Array.from(new Set([...details.bookedSeats, ...details.lockedSeats]));
+    res.json(combined);
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to load seats', details: e.message });
+  }
 };
+
+// Detailed manifest handler: GET /api/v1/admin/seats/:schedule_id/details
+const seatDetailsHandler = async (req, res) => {
+  try {
+    const sid = Number(req.params.schedule_id);
+    if (!Number.isInteger(sid) || sid <= 0) return res.status(400).json({ error: 'Invalid schedule_id' });
+    const details = await gatherScheduleSeatDetails(sid);
+    res.json(details);
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to load seat details', details: e.message });
+  }
+};
+
+module.exports = seatListHandler;
+module.exports.seatDetailsHandler = seatDetailsHandler;
+module.exports.gatherScheduleSeatDetails = gatherScheduleSeatDetails;

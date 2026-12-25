@@ -138,7 +138,9 @@ export default function MyBookings() {
 
   const handleTrackBus = (booking) => {
     const busNo = booking.bus_number || booking.vehicle_number || 'BR-01-EXP-1102';
-    nav(`/track-bus?bus=${encodeURIComponent(busNo)}`);
+    const src = booking.source || 'Pune';
+    const dst = booking.destination || 'Nashik';
+    nav(`/track-bus?bus=${encodeURIComponent(busNo)}&source=${encodeURIComponent(src)}&destination=${encodeURIComponent(dst)}`);
   };
 
   const handleOpenBoardingPass = (booking) => {
@@ -185,50 +187,42 @@ export default function MyBookings() {
 
   return (
     <div className="container py-4" style={{ maxWidth: 1040 }}>
-      {/* DRIVIO REWARD POINTS & LOYALTY CARD */}
+      {/* DRIVIO MILES CLUB CARD (Quiet, theme-adaptive unslop design) */}
       <div
-        className="p-4 mb-4 rounded-3"
-        style={{
-          background: '#0F172A',
-          color: '#FFFFFF',
-          border: '1px solid #1E293B',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
-        }}
+        className="card p-4 mb-4"
+        style={{ borderColor: 'var(--fe-border)' }}
       >
         <div className="row align-items-center g-4">
           <div className="col-12 col-md-7">
             <div className="d-flex align-items-center gap-2 mb-2">
-              <span
-                className="badge d-inline-flex align-items-center gap-1 px-2 py-1"
-                style={{ background: 'rgba(56, 189, 248, 0.12)', color: '#38BDF8', border: '1px solid rgba(56, 189, 248, 0.25)' }}
-              >
-                <Award size={13} />
-                <span>{tierName}</span>
+              <Award size={16} color="var(--fe-accent)" />
+              <span className="fw-semibold small" style={{ color: 'var(--fe-text-primary)' }}>
+                DRIVIO Miles Club
               </span>
-              <span style={{ fontSize: '0.8125rem', color: '#94A3B8' }}>• DRIVIO Miles Club</span>
+              <span className="text-muted small">•</span>
+              <span className="badge badge-subtle-primary">{tierName}</span>
             </div>
 
-            <h2 className="display-6 fw-bold mb-1" style={{ letterSpacing: '-0.5px' }}>
-              {totalPoints} <span style={{ fontSize: '1.25rem', color: '#38BDF8', fontWeight: 600 }}>Points Balance</span>
-            </h2>
-            <p className="mb-3" style={{ fontSize: '0.875rem', color: '#CBD5E1', maxWidth: 460 }}>
-              Equivalent to <strong>₹{(totalPoints * 0.5).toFixed(0)} instant discount</strong> on any intercity corridor. Earn 10 points for every ₹100 booked.
+            <div className="d-flex align-items-baseline gap-2 mb-1">
+              <span className="tabular-nums fw-semibold" style={{ fontSize: '2rem', color: 'var(--fe-text-primary)', lineHeight: 1.1 }}>
+                {totalPoints.toLocaleString()}
+              </span>
+              <span className="small text-muted">points available</span>
+            </div>
+            <p className="mb-3 small text-muted" style={{ maxWidth: 460 }}>
+              Redeemable for <strong style={{ color: 'var(--fe-text-primary)' }}>₹{(totalPoints * 0.5).toFixed(0)} off</strong> your next booking. Earn 10 points for every ₹100 spent.
             </p>
 
-            {/* Tier progress bar */}
             <div>
-              <div className="d-flex justify-content-between small text-muted mb-1" style={{ color: '#94A3B8', fontSize: '0.75rem' }}>
+              <div className="d-flex justify-content-between small text-muted mb-1">
                 <span>{tierName}</span>
-                <span>{nextTierProgress}% to Platinum Perks</span>
+                <span className="tabular-nums">{nextTierProgress}% to Platinum</span>
               </div>
-              <div className="progress" style={{ height: 6, backgroundColor: '#1E293B' }}>
+              <div className="progress" style={{ height: 6, background: 'var(--fe-surface-raised)' }}>
                 <div
                   className="progress-bar"
                   role="progressbar"
-                  style={{
-                    width: `${nextTierProgress}%`,
-                    background: '#246BFD',
-                  }}
+                  style={{ width: `${nextTierProgress}%`, background: 'var(--fe-accent)' }}
                 />
               </div>
             </div>
@@ -236,20 +230,17 @@ export default function MyBookings() {
 
           <div className="col-12 col-md-5">
             <div
-              className="p-3 rounded-2"
-              style={{
-                background: '#1E293B',
-                border: '1px solid #334155',
-              }}
+              className="p-3 rounded-3 border"
+              style={{ background: 'var(--fe-surface-raised)', borderColor: 'var(--fe-border)' }}
             >
-              <div className="d-flex align-items-center gap-2 mb-2 text-white fw-semibold" style={{ fontSize: '0.875rem' }}>
-                <Gift size={16} color="#38BDF8" />
-                <span>Member Benefits</span>
+              <div className="d-flex align-items-center gap-2 mb-2 fw-semibold small" style={{ color: 'var(--fe-text-primary)' }}>
+                <Gift size={15} color="var(--fe-accent)" />
+                <span>Included member benefits</span>
               </div>
-              <ul className="list-unstyled mb-0 small" style={{ color: '#CBD5E1', fontSize: '0.8125rem', lineHeight: 1.7 }}>
-                <li>✓ Zero cancellation penalty fee on select routes</li>
-                <li>✓ Priority seat assignment & instant e-Boarding pass</li>
-                <li>✓ Redeem points directly during checkout</li>
+              <ul className="list-unstyled mb-0 small d-flex flex-column gap-1" style={{ color: 'var(--fe-text-secondary)' }}>
+                <li>Reduced cancellation fee on eligible routes</li>
+                <li>Instant digital boarding pass & live bus tracking</li>
+                <li>Direct points redemption at checkout</li>
               </ul>
             </div>
           </div>
@@ -414,7 +405,7 @@ export default function MyBookings() {
                     <button
                       type="button"
                       className="btn btn-sm btn-accent text-white d-inline-flex align-items-center gap-1"
-                      style={{ background: 'linear-gradient(135deg, #246BFD, #0052e0)' }}
+                      style={{ background: 'var(--fe-accent)' }}
                       onClick={() => handleOpenBoardingPass(b)}
                     >
                       <Download size={14} />

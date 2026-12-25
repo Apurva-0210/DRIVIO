@@ -1,72 +1,156 @@
 version: '3.8'
 
+# ============================================================================
+# DRIVIO Production Stack: Horizontal Scaling + Load Balancer + Redis + PG + Backup
+# ============================================================================
 services:
-  # ============================================================================
-  # 1. DRIVIO Backend API & Socket Service
-  # ============================================================================
-  backend:
+  # Stateless API Replica 1
+  backend-1:
     build:
       context: ./fleetease-backend
       dockerfile: Dockerfile
-    container_name: drivio-backend
     restart: unless-stopped
-    ports:
-      - "5000:5000"
     environment:
       - NODE_ENV=production
-      - PORT=5000
+      - PORT=5001
+      - INSTANCE_ID=api-1
       - DB_HOST=db
       - DB_PORT=5432
-      - DB_USER=postgres
-      - DB_PASS=postgres
-      - DB_NAME=fleetease
-      - JWT_SECRET=drivio-enterprise-jwt-secret-2026-production
-      - CORS_ORIGIN=http://localhost:3000,http://127.0.0.1:3000,http://localhost:5000
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASS=${DB_PASS:?DB_PASS is required}
+      - DB_NAME=${DB_NAME:-fleetease}
+      - DB_POOL_MAX=20
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET:-}
+      - SENTRY_DSN=${SENTRY_DSN:-}
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3000}
+      - TRUST_PROXY=true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5001/api/v1/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - drivio-network
 
-  # ============================================================================
-  # 2. DRIVIO Frontend (Nginx Reverse Proxy)
-  # ============================================================================
-  frontend:
+  # Stateless API Replica 2 (Horizontal Scaling)
+  backend-2:
+    build:
+      context: ./fleetease-backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=5001
+      - INSTANCE_ID=api-2
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASS=${DB_PASS:?DB_PASS is required}
+      - DB_NAME=${DB_NAME:-fleetease}
+      - DB_POOL_MAX=20
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET:-}
+      - SENTRY_DSN=${SENTRY_DSN:-}
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3000}
+      - TRUST_PROXY=true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5001/api/v1/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - drivio-network
+
+  # Load Balancer + Static Frontend (Nginx)
+  loadbalancer:
     build:
       context: ./fleetease-web
       dockerfile: Dockerfile
       args:
         - REACT_APP_API_URL=/api/v1
         - REACT_APP_SOCKET_URL=/
-    container_name: drivio-frontend
+        - REACT_APP_CDN_URL=${CDN_URL:-}
     restart: unless-stopped
     ports:
       - "3000:80"
     depends_on:
-      - backend
+      - backend-1
+      - backend-2
     networks:
       - drivio-network
 
-  # ============================================================================
-  # 3. PostgreSQL Database
-  # ============================================================================
+  # Shared Redis (Cache, Rate Limits, Idempotency Keys, Feature Flags, Pub/Sub)
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - drivio-network
+
+  # PostgreSQL Database
   db:
     image: postgres:15-alpine
-    container_name: drivio-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: fleetease
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS:?DB_PASS is required}
+      POSTGRES_DB: ${DB_NAME:-fleetease}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./fleetease-backend/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d fleetease"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-fleetease}"]
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - drivio-network
+
+  # Automated Daily Backups Sidecar
+  db-backup:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: ${DB_USER:-postgres}
+      PGPASSWORD: ${DB_PASS:?DB_PASS is required}
+      PGDATABASE: ${DB_NAME:-fleetease}
+      BACKUP_DIR: /backups
+    volumes:
+      - db_backups:/backups
+    entrypoint: >
+      sh -c 'while true; do
+        pg_dump --no-owner --no-privileges -h db -U "$PGUSER" "$PGDATABASE" | gzip -9 > "/backups/drivio_$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+        find /backups -name "drivio_*.sql.gz" -mtime +14 -delete
+        sleep 86400
+      done'
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - drivio-network
 
@@ -76,3 +160,5 @@ networks:
 
 volumes:
   postgres_data:
+  redis_data:
+  db_backups:

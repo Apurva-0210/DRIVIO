@@ -1,7 +1,9 @@
 const express = require('express');
 const auth = require('../middleware/auth');
 const pool = require('../db');
-const bcrypt = require('bcrypt');
+const crypto = require('crypto');
+const { hashPassword } = require('../utils/password');
+const { parsePagination, formatPaginated } = require('../middleware/production');
 const router = express.Router();
 
 async function ensureRoleSupportsManager(){
@@ -11,11 +13,16 @@ async function ensureRoleSupportsManager(){
   try{ await pool.query("ALTER TABLE users ALTER COLUMN role TYPE TEXT USING role::text"); }catch{}
 }
 
-// List users (admin)
-router.get('/', auth(['admin']), async (_req, res) => {
+// List users (admin, paginated)
+router.get('/', auth(['admin']), async (req, res) => {
   try{
-    const r = await pool.query('SELECT user_id, name, email, phone, role, agent_code, created_at FROM users ORDER BY user_id DESC');
-    res.json(r.rows);
+    const { page, limit, offset, wantPaginated } = parsePagination(req.query);
+    const params = wantPaginated ? [limit, offset] : [];
+    const limitSql = wantPaginated ? 'LIMIT $1 OFFSET $2' : '';
+    const r = await pool.query(`SELECT user_id, name, email, phone, role, agent_code, created_at FROM users ORDER BY user_id DESC ${limitSql}`, params);
+    if (!wantPaginated) return res.json(r.rows);
+    const cnt = await pool.query('SELECT COUNT(*)::int AS total FROM users');
+    res.json(formatPaginated({ rows: r.rows, total: cnt.rows[0]?.total || 0, page, limit }));
   }catch(e){ res.status(500).json({ error:'Failed to list users' }); }
 });
 
@@ -29,7 +36,7 @@ router.post('/', auth(['admin']), async (req, res) => {
     if (!allowed.includes(role)) return res.status(400).json({ error:'Role must be agent, manager or driver' });
     const exists = await pool.query('SELECT 1 FROM users WHERE email=$1',[email]);
     if (exists.rows.length) return res.status(409).json({ error:'Email already exists' });
-    const hash = await bcrypt.hash(password, 10);
+    const hash = await hashPassword(password);
     const r = await pool.query('INSERT INTO users (name,email,phone,role,password_hash) VALUES ($1,$2,$3,$4,$5) RETURNING user_id, name, email, phone, role, created_at',[name,email,phone||null,role,hash]);
     res.status(201).json(r.rows[0]);
   }catch(e){ res.status(500).json({ error:'Failed to create user' }); }
@@ -85,18 +92,18 @@ router.delete('/:id', auth(['admin']), async (req, res) => {
 router.post('/seed-manager', auth(['admin']), async (_req, res) => {
   try{
     await ensureRoleSupportsManager();
-    const email = 'manager@drivio.com';
+    const email = process.env.SEED_MANAGER_EMAIL || 'manager@drivio.com';
     const name = 'DRIVIO Fleet Manager';
-    const phone = '9999999999';
-    const password = 'manager123';
+    const phone = process.env.SEED_MANAGER_PHONE || '9999999999';
+    const password = process.env.SEED_MANAGER_PASSWORD || crypto.randomBytes(12).toString('base64url');
     const exists = await pool.query('SELECT user_id FROM users WHERE email=$1',[email]);
     if (exists.rows.length){
       await pool.query("UPDATE users SET role='manager' WHERE email=$1", [email]);
-      return res.json({ ok:true, seeded:false, email, password });
+      return res.json({ ok:true, seeded:false, email });
     }
-    const hash = await bcrypt.hash(password, 10);
+    const hash = await hashPassword(password);
     await pool.query('INSERT INTO users (name,email,phone,role,password_hash) VALUES ($1,$2,$3,$4,$5)', [name, email, phone, 'manager', hash]);
-    res.json({ ok:true, seeded:true, email, password });
+    res.json({ ok:true, seeded:true, email });
   }catch(e){ res.status(500).json({ error:'Failed to seed manager' }); }
 });
 

@@ -167,24 +167,25 @@ export default function BoardingPassModal({ booking, onClose }) {
           <div className="modal-body p-4">
             {/* Official Confirmed Status Notice */}
             <div
-              className="d-flex align-items-center justify-content-between p-2.5 px-3 mb-4 rounded-3"
+              className="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-4 rounded-3"
               style={{
-                background: '#F8FAFC',
-                border: '1px solid #E2E8F0',
+                background: 'var(--fe-surface-raised)',
+                border: '1px solid var(--fe-border)',
                 fontSize: '0.8125rem',
+                color: 'var(--fe-text-primary)',
               }}
             >
-              <div className="d-flex align-items-center gap-2 text-dark">
+              <div className="d-flex flex-wrap align-items-center gap-2" style={{ color: 'var(--fe-text-primary)' }}>
                 <ShieldCheck size={16} color="#059669" />
                 <span className="fw-semibold">Verified Confirmed Boarding Pass</span>
                 <span className="text-muted">•</span>
-                <span className="text-muted">Passenger: <strong>{passengerName}</strong></span>
+                <span className="text-muted">Passenger: <strong style={{ color: 'var(--fe-text-primary)' }}>{passengerName}</strong></span>
                 <span className="text-muted">•</span>
-                <span className="text-muted">Seat Assigned: <strong className="text-primary">{seatLabel}</strong></span>
+                <span className="text-muted">Seat Assigned: <strong style={{ color: 'var(--fe-accent)' }}>{seatLabel}</strong></span>
               </div>
-              <div className="d-flex align-items-center gap-1.5 text-secondary" style={{ fontSize: '0.75rem' }}>
+              <div className="d-flex align-items-center gap-2" style={{ fontSize: '0.75rem' }}>
                 <Lock size={12} className="text-muted" />
-                <span className="badge bg-white text-secondary border">Non-Transferable</span>
+                <span className="badge bg-light border">Non-Transferable</span>
               </div>
             </div>
 
@@ -192,6 +193,7 @@ export default function BoardingPassModal({ booking, onClose }) {
             <div className="d-flex justify-content-center">
               <div
                 ref={ticketRef}
+                data-print-paper="true"
                 style={{
                   width: 960,
                   minHeight: 330,

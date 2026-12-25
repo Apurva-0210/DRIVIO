@@ -1,474 +1,338 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import api from '../../utils/api';
 import {
   DollarSign,
   Ticket,
   Bus,
-  TrendingUp,
-  FileText,
   Users,
-  Search,
-  Bell,
-  Compass,
-  Filter,
-  CheckCircle2,
   Calendar,
-  CreditCard,
-  ShieldCheck,
+  ArrowRight,
   Fuel,
-  ArrowRight
+  FileText,
+  Receipt,
+  ShieldCheck,
+  Navigation,
 } from 'lucide-react';
 
 export default function AdminDashboard() {
-  const [data, setData] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [schedules, setSchedules] = useState([]);
+  const [seatCounts, setSeatCounts] = useState({});
   const [loading, setLoading] = useState(true);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
-  const [selectedBus, setSelectedBus] = useState('');
   const nav = useNavigate();
   const location = useLocation();
 
-  const loadSummary = useCallback(async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const params = {};
-      if (start) params.start = start;
-      if (end) params.end = end;
-      if (selectedBus) params.vehicle_id = selectedBus;
-      const qs = new URLSearchParams(params);
-      const r = await api.get(`/admin/summary?${qs.toString()}`);
-      setData(r.data || {});
-    } catch {
-      setData({});
+      const params = new URLSearchParams();
+      if (start) params.set('start', start);
+      if (end) params.set('end', end);
+
+      const [sumRes, schRes] = await Promise.all([
+        api.get(`/admin/summary${params.toString() ? `?${params.toString()}` : ''}`).catch(() => ({ data: {} })),
+        api.get('/schedules').catch(() => ({ data: [] })),
+      ]);
+
+      setSummary(sumRes.data || {});
+      const list = Array.isArray(schRes.data) ? schRes.data : [];
+      setSchedules(list);
+
+      // Load exact booked counts for visible schedules (batch-safe, deduped on server)
+      const countEntries = await Promise.all(
+        list.slice(0, 6).map(async (s) => {
+          try {
+            const det = await api.get(`/admin/seats/${s.schedule_id}/details`);
+            return [s.schedule_id, {
+              booked: Number(det.data?.exactCount || 0),
+              seats: Array.isArray(det.data?.bookedSeats) ? det.data.bookedSeats : [],
+              locked: Number(det.data?.lockedSeats?.length || 0),
+            }];
+          } catch {
+            return [s.schedule_id, { booked: 0, seats: [], locked: 0 }];
+          }
+        })
+      );
+      setSeatCounts(Object.fromEntries(countEntries));
     } finally {
       setLoading(false);
     }
-  }, [start, end, selectedBus]);
+  }, [start, end]);
 
   useEffect(() => {
     const t = localStorage.getItem('token');
     let role = null;
-    try {
-      role = t ? JSON.parse(atob(t.split('.')[1]))?.role : null;
-    } catch {}
-    if (role !== 'admin') {
-      nav('/');
-      return;
-    }
-    loadSummary();
-  }, [nav, location, loadSummary]);
+    try { role = t ? JSON.parse(atob(t.split('.')[1]))?.role : null; } catch {}
+    if (role !== 'admin') { nav('/'); return; }
+    loadData();
+  }, [nav, location, loadData]);
 
-  const safeData = data || {};
+  const s = summary || {};
+  const onlineRev = Number(s.online_revenue || 0);
+  const offlineRev = Number(s.offline_revenue || 0);
+  const totalRev = Number(s.total_revenue || onlineRev + offlineRev);
+  const fuelTotal = Number(s.fuel_total || 0);
+  const tollTotal = Number(s.toll_total || 0);
+  const permitTotal = Number(s.permit_total || 0);
+  const totalExpenses = fuelTotal + tollTotal + permitTotal;
+  const totalBookings = Number(s.total_bookings || 0);
+  const netMargin = totalRev - totalExpenses;
+  const onlinePct = totalRev > 0 ? Math.round((onlineRev / totalRev) * 100) : 65;
 
-  const totalRev = Number(safeData.total_revenue || 42800);
-  const onlineRev = Number(safeData.online_revenue || 28400);
-  const offlineRev = Number(safeData.offline_revenue || 14400);
-  const totalBookings = Number(safeData.total_bookings || 74);
-  const seatsSold = Number(safeData.seats_sold || 74);
-  const fuelTotal = Number(safeData.fuel_total || 5400);
-  const tollTotal = Number(safeData.toll_total || 3200);
-
-  const defaultFleetBuses = [
-    { id: 1, label: 'BR-01-EXP-1102 (AC Seater)', revenue: 14500, occupancy: 88, route: 'Patna → Purnea' },
-    { id: 2, label: 'BR-01-VOL-2401 (Volvo Multi-Axle)', revenue: 11200, occupancy: 78, route: 'Patna → Purnea' },
-    { id: 3, label: 'BR-01-SLP-3904 (Luxury Sleeper)', revenue: 8650, occupancy: 92, route: 'Delhi → Jaipur' },
-    { id: 4, label: 'MH-02-VOL-8811 (Express Volvo)', revenue: 9800, occupancy: 85, route: 'Mumbai → Pune' },
+  const quickLinks = [
+    { to: '/admin/schedules', label: 'Schedules & Seat Maps', desc: 'Inspect booked seats and quota locks', icon: Calendar },
+    { to: '/admin/bookings', label: 'All Bookings', desc: 'Online tickets, counter sales and refunds', icon: Ticket },
+    { to: '/admin/vehicles', label: 'Fleet Vehicles', desc: 'Driver assignments and coach status', icon: Bus },
+    { to: '/admin/users', label: 'Users & Roles', desc: 'Manage admin, manager, driver and agent access', icon: Users },
+    { to: '/admin/bills', label: 'Bills & Expenses', desc: 'Fuel, toll and state permit records', icon: Receipt },
+    { to: '/admin/corporate', label: 'Corporate Charters', desc: 'Approve B2B group travel requests', icon: FileText },
   ];
-
-  const busOptions = useMemo(() => {
-    if (safeData.bus_wise && safeData.bus_wise.length > 0) {
-      return safeData.bus_wise.map((b) => ({
-        id: b.vehicle_id,
-        label: b.bus_number || b.vehicle_number || `Bus #${b.vehicle_id}`,
-        revenue: Number(b.revenue || 0),
-        occupancy: 82,
-        route: 'Active Corridor',
-      }));
-    }
-    return defaultFleetBuses;
-  }, [safeData.bus_wise]);
 
   return (
     <div className="container py-4" style={{ maxWidth: 1240 }}>
-      {/* TOP HEADER: Greeting, Search, Notifications, Admin Profile */}
-      <div className="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom flex-wrap gap-3" style={{ borderColor: '#E2E8F0' }}>
-        <div className="d-flex align-items-center gap-2">
-          <div
-            className="d-flex align-items-center justify-content-center rounded-2"
-            style={{ width: 34, height: 34, background: '#EFF6FF', border: '1px solid #DBEAFE', color: '#2563EB' }}
-          >
-            <Compass size={18} />
-          </div>
-          <div>
-            <div className="d-flex align-items-center gap-2">
-              <h1 className="h5 fw-bold mb-0" style={{ color: '#0F172A', letterSpacing: '-0.3px' }}>
-                Enterprise Network Operations
-              </h1>
-              <span className="badge bg-success-subtle text-success border border-success-subtle" style={{ fontSize: '0.6875rem' }}>
-                Live Network Active
-              </span>
-            </div>
-            <div className="text-muted small" style={{ fontSize: '0.75rem' }}>
-              DRIVIO Transit Central Command • System Administrator
-            </div>
+      {/* Clean Executive Header */}
+      <div
+        className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom"
+        style={{ borderColor: 'var(--fe-border)' }}
+      >
+        <div>
+          <h1 className="h4 mb-1" style={{ fontWeight: 600, color: 'var(--fe-text-primary)' }}>
+            Admin Operations
+          </h1>
+          <div className="text-muted small">
+            Revenue, active departures, seat occupancy, and operating expenses across the network
           </div>
         </div>
 
-        <div className="d-flex align-items-center gap-2.5">
-          {/* Date Filter Controls */}
-          <div className="d-flex align-items-center gap-1 bg-white p-1 rounded-2 border" style={{ borderColor: '#CBD5E1' }}>
-            <Calendar size={13} className="text-muted ms-1" />
-            <input
-              type="date"
-              className="form-control form-control-sm border-0 py-0 ps-1"
-              style={{ fontSize: '0.75rem', width: 120, boxShadow: 'none' }}
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-              title="Start Date"
-            />
-            <span className="text-muted small">to</span>
-            <input
-              type="date"
-              className="form-control form-control-sm border-0 py-0 ps-1"
-              style={{ fontSize: '0.75rem', width: 120, boxShadow: 'none' }}
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-              title="End Date"
-            />
-            {(start || end) && (
-              <button
-                type="button"
-                className="btn btn-sm btn-link text-decoration-none py-0 px-1 text-danger"
-                style={{ fontSize: '0.75rem' }}
-                onClick={() => { setStart(''); setEnd(''); }}
-              >
-                Clear
-              </button>
-            )}
-          </div>
-
-          {/* Bus Filter */}
-          <select
-            className="form-select form-select-sm"
-            style={{ width: 'auto', fontSize: '0.75rem', borderColor: '#CBD5E1' }}
-            value={selectedBus}
-            onChange={(e) => setSelectedBus(e.target.value)}
-          >
-            <option value="">All Fleet Coaches</option>
-            {busOptions.map((b) => (
-              <option key={b.id} value={b.id}>{b.label}</option>
-            ))}
-          </select>
-
-          {/* Admin Profile Avatar */}
-          <div className="d-flex align-items-center gap-2 ps-2 border-start" style={{ borderColor: '#E2E8F0' }}>
-            <div
-              className="rounded-circle text-white fw-bold d-flex align-items-center justify-content-center shadow-sm"
-              style={{
-                width: 34,
-                height: 34,
-                background: 'linear-gradient(135deg, #0F172A, #2563EB)',
-                fontSize: '0.8rem',
-              }}
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <input
+            type="date"
+            className="form-control form-control-sm"
+            style={{ width: 145 }}
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+            aria-label="Filter start date"
+          />
+          <span className="text-muted small">to</span>
+          <input
+            type="date"
+            className="form-control form-control-sm"
+            style={{ width: 145 }}
+            value={end}
+            onChange={(e) => setEnd(e.target.value)}
+            aria-label="Filter end date"
+          />
+          {(start || end) && (
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              onClick={() => { setStart(''); setEnd(''); }}
             >
-              AD
-            </div>
-            <div className="d-none d-md-block text-start">
-              <div className="fw-bold" style={{ fontSize: '0.8125rem', color: '#0F172A', lineHeight: 1.1 }}>System Admin</div>
-              <div className="text-muted" style={{ fontSize: '0.6875rem' }}>admin@drivio.com</div>
-            </div>
-          </div>
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 4 CORE EXECUTIVE METRIC CARDS */}
+      {/* Compact KPI Row */}
       <div className="row g-3 mb-4">
-        {/* Card 1: Gross Network Revenue */}
         <div className="col-12 col-sm-6 col-xl-3">
-          <div
-            className="p-3 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
-          >
-            <div className="d-flex align-items-center justify-content-between text-muted mb-2">
-              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: '#334155' }}>Total Network Revenue</span>
-              <DollarSign size={16} color="#94A3B8" />
+          <div className="card p-3 h-100">
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <span className="small text-muted">Total revenue</span>
+              <DollarSign size={16} color="var(--fe-text-muted)" />
             </div>
-            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: '#0F172A', lineHeight: 1.1 }}>
+            <div className="tabular-nums fw-semibold" style={{ fontSize: '1.625rem', color: 'var(--fe-text-primary)', lineHeight: 1.15 }}>
               ₹{totalRev.toLocaleString()}
             </div>
-            <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+            <div className="small text-muted mt-1 tabular-nums">
               Online ₹{onlineRev.toLocaleString()} • Counter ₹{offlineRev.toLocaleString()}
             </div>
           </div>
         </div>
 
-        {/* Card 2: Total Bookings & Seats */}
         <div className="col-12 col-sm-6 col-xl-3">
-          <div
-            className="p-3 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
-          >
-            <div className="d-flex align-items-center justify-content-between text-muted mb-2">
-              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: '#334155' }}>Passenger Bookings</span>
-              <Ticket size={16} color="#94A3B8" />
+          <div className="card p-3 h-100">
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <span className="small text-muted">Active schedules</span>
+              <Calendar size={16} color="var(--fe-text-muted)" />
             </div>
-            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: '#0F172A', lineHeight: 1.1 }}>
-              {totalBookings}
+            <div className="tabular-nums fw-semibold" style={{ fontSize: '1.625rem', color: 'var(--fe-text-primary)', lineHeight: 1.15 }}>
+              {schedules.length}
             </div>
-            <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-              {seatsSold} seats manifest confirmed
+            <div className="small text-muted mt-1">
+              {totalBookings} confirmed bookings recorded
             </div>
           </div>
         </div>
 
-        {/* Card 3: Active Fleet Coaches */}
         <div className="col-12 col-sm-6 col-xl-3">
-          <div
-            className="p-3 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
-          >
-            <div className="d-flex align-items-center justify-content-between text-muted mb-2">
-              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: '#334155' }}>Active Coaches</span>
-              <Bus size={16} color="#94A3B8" />
+          <div className="card p-3 h-100">
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <span className="small text-muted">Operating expenses</span>
+              <Fuel size={16} color="var(--fe-text-muted)" />
             </div>
-            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: '#0F172A', lineHeight: 1.1 }}>
-              {busOptions.length} Coaches
+            <div className="tabular-nums fw-semibold" style={{ fontSize: '1.625rem', color: 'var(--fe-text-primary)', lineHeight: 1.15 }}>
+              ₹{totalExpenses.toLocaleString()}
             </div>
-            <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-              100% AIS-140 GPS Compliance
+            <div className="small text-muted mt-1 tabular-nums">
+              Fuel ₹{fuelTotal.toLocaleString()} • Tolls ₹{tollTotal.toLocaleString()}
             </div>
           </div>
         </div>
 
-        {/* Card 4: Operating Expenses & Fastag */}
         <div className="col-12 col-sm-6 col-xl-3">
-          <div
-            className="p-3 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
-          >
-            <div className="d-flex align-items-center justify-content-between text-muted mb-2">
-              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: '#334155' }}>Operating Expenses</span>
-              <TrendingUp size={16} color="#94A3B8" />
+          <div className="card p-3 h-100">
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <span className="small text-muted">Net operating balance</span>
+              <ShieldCheck size={16} color="var(--fe-text-muted)" />
             </div>
-            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: '#0F172A', lineHeight: 1.1 }}>
-              ₹{(fuelTotal + tollTotal).toLocaleString()}
+            <div
+              className="tabular-nums fw-semibold"
+              style={{ fontSize: '1.625rem', color: netMargin >= 0 ? 'var(--fe-success)' : 'var(--fe-danger)', lineHeight: 1.15 }}
+            >
+              {netMargin >= 0 ? '' : '-'}₹{Math.abs(netMargin).toLocaleString()}
             </div>
-            <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-              Fuel ₹{fuelTotal.toLocaleString()} • FASTag ₹{tollTotal.toLocaleString()}
+            <div className="small text-muted mt-1">
+              Revenue minus fuel, tolls and permits
             </div>
           </div>
         </div>
       </div>
 
-      {/* ENTERPRISE THROUGHPUT CHART CARD */}
-      <div
-        className="p-4 bg-white rounded-3 border mb-4"
-        style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
-      >
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <div>
-            <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
-              Corridor Network Throughput
-            </h5>
-            <p className="text-muted small mb-0" style={{ fontSize: '0.8125rem' }}>
-              Online bookings vs offline counter agent volume over the last eight weeks
-            </p>
-          </div>
-          <Link to="/admin/schedules" className="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
-            <span>Manage Schedules</span>
-            <ArrowRight size={12} />
-          </Link>
-        </div>
-
-        <div style={{ height: 200, width: '100%', position: 'relative' }}>
-          <svg viewBox="0 0 900 200" fill="none" style={{ width: '100%', height: '100%' }}>
-            <defs>
-              <linearGradient id="adminChartGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#2563EB" stopOpacity="0.14" />
-                <stop offset="100%" stopColor="#2563EB" stopOpacity="0.01" />
-              </linearGradient>
-            </defs>
-            {/* Horizontal Grid lines */}
-            <line x1="40" y1="30" x2="880" y2="30" stroke="#F1F5F9" strokeWidth="1" />
-            <line x1="40" y1="75" x2="880" y2="75" stroke="#F1F5F9" strokeWidth="1" />
-            <line x1="40" y1="120" x2="880" y2="120" stroke="#F1F5F9" strokeWidth="1" />
-            <line x1="40" y1="165" x2="880" y2="165" stroke="#F1F5F9" strokeWidth="1" />
-
-            {/* Y Axis tick labels */}
-            <text x="15" y="34" fill="#94A3B8" fontSize="10">80k</text>
-            <text x="15" y="79" fill="#94A3B8" fontSize="10">60k</text>
-            <text x="15" y="124" fill="#94A3B8" fontSize="10">40k</text>
-            <text x="15" y="169" fill="#94A3B8" fontSize="10">20k</text>
-            <text x="22" y="195" fill="#94A3B8" fontSize="10">0</text>
-
-            {/* Filled Area for Online Revenue */}
-            <path
-              d="M 50 140 C 170 135, 260 110, 380 90 C 500 70, 620 50, 740 45 C 800 42, 850 38, 880 35 L 880 195 L 50 195 Z"
-              fill="url(#adminChartGrad)"
-            />
-
-            {/* Solid Online Revenue Line */}
-            <path
-              d="M 50 140 C 170 135, 260 110, 380 90 C 500 70, 620 50, 740 45 C 800 42, 850 38, 880 35"
-              stroke="#2563EB"
-              strokeWidth="2.5"
-              fill="none"
-            />
-
-            {/* Dashed Offline Counter Line */}
-            <path
-              d="M 50 160 C 150 150, 260 130, 380 120 C 500 110, 620 95, 740 90 C 800 88, 850 82, 880 80"
-              stroke="#94A3B8"
-              strokeWidth="2"
-              strokeDasharray="4 4"
-              fill="none"
-            />
-          </svg>
-        </div>
-
-        {/* X Axis Weeks */}
-        <div className="d-flex justify-content-between text-muted px-4 mt-1" style={{ fontSize: '0.75rem' }}>
-          <span>Wk 1</span>
-          <span>Wk 2</span>
-          <span>Wk 3</span>
-          <span>Wk 4</span>
-          <span>Wk 5</span>
-          <span>Wk 6</span>
-          <span>Wk 7</span>
-          <span>Wk 8</span>
-        </div>
-
-        {/* Chart Legend Centered */}
-        <div className="d-flex align-items-center justify-content-center gap-4 mt-3" style={{ fontSize: '0.75rem', color: '#475569' }}>
-          <div className="d-flex align-items-center gap-1.5">
-            <span style={{ width: 10, height: 10, background: '#2563EB', display: 'inline-block', borderRadius: 2 }} />
-            <span>Online B2C Bookings</span>
-          </div>
-          <div className="d-flex align-items-center gap-1.5">
-            <span style={{ width: 14, height: 2, borderTop: '2px dashed #94A3B8', display: 'inline-block' }} />
-            <span>Counter Agent Offline</span>
-          </div>
-        </div>
-      </div>
-
-      {/* BOTTOM SECTION: 2 COLUMNS */}
+      {/* Main Content Split: Active Departures Table (8 cols) + Channel Split & Quick Actions (4 cols) */}
       <div className="row g-4">
-        {/* Left Column: Corridor Fleet Performance */}
-        <div className="col-12 col-lg-6">
-          <div
-            className="p-4 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
-          >
-            <div className="d-flex justify-content-between align-items-center mb-4">
+        <div className="col-12 col-xl-8">
+          <div className="card p-3 p-md-4 h-100">
+            <div className="d-flex justify-content-between align-items-center mb-3">
               <div>
-                <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
-                  Corridor Fleet Performance
-                </h5>
-                <p className="text-muted small mb-0" style={{ fontSize: '0.8125rem' }}>
-                  Revenue yield and passenger load factors by vehicle
-                </p>
+                <h5 className="mb-0" style={{ fontSize: '1rem', fontWeight: 600 }}>Active Departures & Seat Occupancy</h5>
+                <div className="small text-muted">Exact booked seats aggregated across online and counter sales</div>
               </div>
-              <Link to="/admin/vehicles" className="text-primary text-decoration-none small" style={{ fontSize: '0.75rem' }}>
-                View All
+              <Link to="/admin/schedules" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+                <span>All schedules</span>
+                <ArrowRight size={13} />
               </Link>
             </div>
 
-            <div className="d-flex flex-column gap-3.5">
-              {busOptions.slice(0, 4).map((b, idx) => (
-                <div key={idx} className="p-3 bg-light rounded-2 border" style={{ borderColor: '#F1F5F9' }}>
-                  <div className="d-flex justify-content-between align-items-center mb-1">
-                    <span className="fw-bold" style={{ fontSize: '0.875rem', color: '#0F172A' }}>{b.label}</span>
-                    <span className="badge bg-success-subtle text-success border border-success-subtle" style={{ fontSize: '0.6875rem' }}>
-                      ₹{b.revenue.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="text-muted small mb-2" style={{ fontSize: '0.75rem' }}>
-                    {b.route || 'Intercity High Frequency'} • Occupancy: {b.occupancy || 85}%
-                  </div>
-                  <div className="progress" style={{ height: 6, background: '#E2E8F0' }}>
-                    <div className="progress-bar bg-primary" style={{ width: `${b.occupancy || 85}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
+            {loading ? (
+              <div className="py-4 text-muted small">Loading schedules…</div>
+            ) : schedules.length === 0 ? (
+              <div className="py-4 text-muted small">No active schedules published yet.</div>
+            ) : (
+              <div className="table-responsive">
+                <table className="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Corridor</th>
+                      <th>Coach</th>
+                      <th>Type</th>
+                      <th>Booked Seats</th>
+                      <th className="text-end">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {schedules.slice(0, 6).map((sc) => {
+                      const info = seatCounts[sc.schedule_id] || { booked: 0, seats: [], locked: 0 };
+                      return (
+                        <tr key={sc.schedule_id}>
+                          <td>
+                            <div className="fw-medium">{sc.source} → {sc.destination}</div>
+                            <div className="text-muted tabular-nums" style={{ fontSize: '0.72rem' }}>
+                              #{sc.schedule_id} • {sc.departure ? new Date(sc.departure).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Scheduled'}
+                            </div>
+                          </td>
+                          <td className="tabular-nums small">{sc.bus_number || sc.vehicle_number || `Coach ${sc.vehicle_id || ''}`}</td>
+                          <td className="small text-muted">{sc.bus_type || sc.vehicle_type || 'AC Seater'}</td>
+                          <td>
+                            <div className="fw-medium tabular-nums small" style={{ color: info.booked > 0 ? 'var(--fe-text-primary)' : 'var(--fe-text-muted)' }}>
+                              {info.booked} booked{info.locked > 0 ? ` • ${info.locked} locked` : ''}
+                            </div>
+                            {info.seats.length > 0 && (
+                              <div className="text-muted tabular-nums" style={{ fontSize: '0.72rem' }}>
+                                {info.seats.slice(0, 6).join(', ')}{info.seats.length > 6 ? ` +${info.seats.length - 6}` : ''}
+                              </div>
+                            )}
+                          </td>
+                          <td className="text-end">
+                            <div className="d-inline-flex gap-1">
+                              <Link
+                                to={`/track-bus?bus=${encodeURIComponent(sc.bus_number || '')}&source=${encodeURIComponent(sc.source || '')}&destination=${encodeURIComponent(sc.destination || '')}`}
+                                className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 py-0 px-2"
+                                style={{ fontSize: '0.75rem' }}
+                              >
+                                <Navigation size={12} />
+                                <span>Track</span>
+                              </Link>
+                              <Link
+                                to="/admin/schedules"
+                                className="btn btn-sm btn-accent py-0 px-2"
+                                style={{ fontSize: '0.75rem' }}
+                              >
+                                Seats
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Right Column: Live Network Activity */}
-        <div className="col-12 col-lg-6">
-          <div
-            className="p-4 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
-          >
-            <div className="mb-4">
-              <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
-                Recent Operational Logs
-              </h5>
-              <p className="text-muted small mb-0" style={{ fontSize: '0.8125rem' }}>
-                Real-time booking and dispatch transactions
-              </p>
+        <div className="col-12 col-xl-4">
+          <div className="d-flex flex-column gap-4 h-100">
+            {/* Revenue Split Card */}
+            <div className="card p-3 p-md-4">
+              <h5 className="mb-1" style={{ fontSize: '1rem', fontWeight: 600 }}>Channel Revenue Split</h5>
+              <div className="small text-muted mb-3">Online bookings vs station counter sales</div>
+              <div className="d-flex justify-content-between small mb-1 tabular-nums">
+                <span>Online ({onlinePct}%)</span>
+                <span>Counter ({100 - onlinePct}%)</span>
+              </div>
+              <div className="progress mb-3" style={{ height: 8, background: 'var(--fe-surface-raised)' }}>
+                <div className="progress-bar" style={{ width: `${onlinePct}%`, background: 'var(--fe-accent)' }} />
+              </div>
+              <div className="d-flex justify-content-between small text-muted tabular-nums">
+                <span>₹{onlineRev.toLocaleString()}</span>
+                <span>₹{offlineRev.toLocaleString()}</span>
+              </div>
             </div>
 
-            <div className="d-flex flex-column gap-3.5">
-              <div className="d-flex align-items-start gap-3">
-                <div
-                  className="rounded-circle text-white d-flex align-items-center justify-content-center flex-shrink-0"
-                  style={{ width: 34, height: 34, background: '#2563EB', fontSize: '0.75rem', fontWeight: 600 }}
-                >
-                  BK
-                </div>
-                <div className="flex-grow-1">
-                  <div style={{ fontSize: '0.84rem', color: '#1E293B', lineHeight: 1.4 }}>
-                    <strong>Online Booking Confirmed</strong> for Patna → Purnea (Seat 12A)
-                  </div>
-                  <div className="text-muted" style={{ fontSize: '0.75rem' }}>₹650 • Instant Boarding Pass Issued • 12 mins ago</div>
-                </div>
-              </div>
-
-              <div className="d-flex align-items-start gap-3">
-                <div
-                  className="rounded-circle text-white d-flex align-items-center justify-content-center flex-shrink-0"
-                  style={{ width: 34, height: 34, background: '#7C3AED', fontSize: '0.75rem', fontWeight: 600 }}
-                >
-                  AG
-                </div>
-                <div className="flex-grow-1">
-                  <div style={{ fontSize: '0.84rem', color: '#1E293B', lineHeight: 1.4 }}>
-                    <strong>Counter Agent (#AGT-2)</strong> booked 2 seats on Delhi → Jaipur
-                  </div>
-                  <div className="text-muted" style={{ fontSize: '0.75rem' }}>₹960 • Cash collected at terminal • 35 mins ago</div>
-                </div>
-              </div>
-
-              <div className="d-flex align-items-start gap-3">
-                <div
-                  className="rounded-circle text-white d-flex align-items-center justify-content-center flex-shrink-0"
-                  style={{ width: 34, height: 34, background: '#D97706', fontSize: '0.75rem', fontWeight: 600 }}
-                >
-                  LK
-                </div>
-                <div className="flex-grow-1">
-                  <div style={{ fontSize: '0.84rem', color: '#1E293B', lineHeight: 1.4 }}>
-                    <strong>Admin Quota Locked</strong> on Schedule #1 (Seats L1A, L1B)
-                  </div>
-                  <div className="text-muted" style={{ fontSize: '0.75rem' }}>Operator Reservation • 1 hour ago</div>
-                </div>
-              </div>
-
-              <div className="d-flex align-items-start gap-3">
-                <div
-                  className="rounded-circle text-white d-flex align-items-center justify-content-center flex-shrink-0"
-                  style={{ width: 34, height: 34, background: '#059669', fontSize: '0.75rem', fontWeight: 600 }}
-                >
-                  FT
-                </div>
-                <div className="flex-grow-1">
-                  <div style={{ fontSize: '0.84rem', color: '#1E293B', lineHeight: 1.4 }}>
-                    <strong>Fastag Automatic Toll</strong> cleared for Coach MH-02-VOL-8811
-                  </div>
-                  <div className="text-muted" style={{ fontSize: '0.75rem' }}>₹340 debited • Express toll plaza • 2 hours ago</div>
-                </div>
+            {/* Quick Management Links */}
+            <div className="card p-3 p-md-4 flex-grow-1">
+              <h5 className="mb-3" style={{ fontSize: '1rem', fontWeight: 600 }}>Operations</h5>
+              <div className="d-flex flex-column gap-2">
+                {quickLinks.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className="text-decoration-none d-flex align-items-center justify-content-between p-2 rounded-2"
+                      style={{
+                        border: '1px solid var(--fe-border)',
+                        background: 'var(--fe-surface-raised)',
+                        color: 'var(--fe-text-primary)',
+                      }}
+                    >
+                      <div className="d-flex align-items-center gap-2">
+                        <Icon size={15} color="var(--fe-accent)" style={{ flexShrink: 0 }} />
+                        <div>
+                          <div className="fw-medium" style={{ fontSize: '0.8125rem', lineHeight: 1.2 }}>{item.label}</div>
+                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>{item.desc}</div>
+                        </div>
+                      </div>
+                      <ArrowRight size={13} color="var(--fe-text-muted)" />
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           </div>

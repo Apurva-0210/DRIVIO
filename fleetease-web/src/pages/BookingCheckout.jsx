@@ -219,7 +219,7 @@ export default function BookingCheckout() {
         <div className="col-lg-5">
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--fe-surface)',
               border: '1px solid var(--fe-border)',
               borderRadius: 'var(--fe-radius-lg)',
               padding: 24,

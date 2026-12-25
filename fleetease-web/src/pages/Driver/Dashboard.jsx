@@ -164,7 +164,7 @@ export default function DriverDashboard() {
               </span>
               <span className="text-muted small">Assigned: {vehicle?.vehicle_number || 'BR-01-EXP-1102'}</span>
             </div>
-            <h1 className="h4 fw-bold mb-0 mt-1" style={{ color: '#0F172A', letterSpacing: '-0.3px' }}>
+            <h1 className="h4 fw-bold mb-0 mt-1" style={{ color: 'var(--fe-text-primary)', letterSpacing: '-0.3px' }}>
               Driver Duty Console
             </h1>
             <div className="text-muted small" style={{ fontSize: '0.75rem' }}>
@@ -200,12 +200,12 @@ export default function DriverDashboard() {
         {/* 4 KPI METRIC CARDS (Exact Shadcn Layout) */}
         <div className="row g-3 mb-4">
           <div className="col-12 col-sm-6 col-xl-3">
-            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between text-muted mb-2" style={{ fontSize: '0.8125rem' }}>
                 <span className="fw-medium">Assigned Vehicle</span>
                 <Truck size={16} color="#64748B" />
               </div>
-              <div className="h4 fw-bold mb-1" style={{ color: '#0F172A' }}>
+              <div className="h4 fw-bold mb-1" style={{ color: 'var(--fe-text-primary)' }}>
                 {vehicle?.vehicle_number || 'BR-01-EXP-1102'}
               </div>
               <div className="small text-success d-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
@@ -215,12 +215,12 @@ export default function DriverDashboard() {
           </div>
 
           <div className="col-12 col-sm-6 col-xl-3">
-            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between text-muted mb-2" style={{ fontSize: '0.8125rem' }}>
                 <span className="fw-medium">Active Trips</span>
                 <Calendar size={16} color="#64748B" />
               </div>
-              <div className="h4 fw-bold mb-1" style={{ color: '#0F172A' }}>
+              <div className="h4 fw-bold mb-1" style={{ color: 'var(--fe-text-primary)' }}>
                 {assignments.length}
               </div>
               <div className="small text-muted" style={{ fontSize: '0.75rem' }}>
@@ -230,12 +230,12 @@ export default function DriverDashboard() {
           </div>
 
           <div className="col-12 col-sm-6 col-xl-3">
-            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between text-muted mb-2" style={{ fontSize: '0.8125rem' }}>
                 <span className="fw-medium">Booked Passengers</span>
                 <Users size={16} color="#64748B" />
               </div>
-              <div className="h4 fw-bold mb-1" style={{ color: '#0F172A' }}>
+              <div className="h4 fw-bold mb-1" style={{ color: 'var(--fe-text-primary)' }}>
                 {activeTrip.booked_count || 28} / {activeTrip.total_seats || 44}
               </div>
               <div className="small text-primary d-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
@@ -245,12 +245,12 @@ export default function DriverDashboard() {
           </div>
 
           <div className="col-12 col-sm-6 col-xl-3">
-            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between text-muted mb-2" style={{ fontSize: '0.8125rem' }}>
                 <span className="fw-medium">On-Time Performance</span>
                 <TrendingUp size={16} color="#64748B" />
               </div>
-              <div className="h4 fw-bold mb-1" style={{ color: '#0F172A' }}>
+              <div className="h4 fw-bold mb-1" style={{ color: 'var(--fe-text-primary)' }}>
                 98.4%
               </div>
               <div className="small text-success d-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
@@ -261,17 +261,17 @@ export default function DriverDashboard() {
         </div>
 
         {/* TRIP THROUGHPUT / MILEAGE SPLINE CHART CARD (Exact Reference Style) */}
-        <div className="p-4 bg-white rounded-3 border mb-4" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+        <div className="p-4 bg-white rounded-3 border mb-4" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
           <div className="d-flex align-items-center justify-content-between mb-3">
             <div>
-              <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
+              <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--fe-text-primary)' }}>
                 Weekly Fleet Throughput & Kilometers
               </h5>
               <p className="text-muted small mb-0">Scheduled transit kilometers vs completed runs over eight weeks</p>
             </div>
             <div className="d-flex align-items-center gap-3 small text-muted" style={{ fontSize: '0.75rem' }}>
               <span className="d-flex align-items-center gap-1">
-                <span style={{ width: 10, height: 10, background: '#0F172A', display: 'inline-block', borderRadius: 2 }} />
+                <span style={{ width: 10, height: 10, background: 'var(--fe-accent)', display: 'inline-block', borderRadius: 2 }} />
                 <span>Completed Kms</span>
               </span>
               <span className="d-flex align-items-center gap-1">
@@ -286,8 +286,8 @@ export default function DriverDashboard() {
             <svg viewBox="0 0 900 180" fill="none" style={{ width: '100%', height: '100%' }}>
               <defs>
                 <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0F172A" stopOpacity="0.14" />
-                  <stop offset="100%" stopColor="#0F172A" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#246BFD" stopOpacity="0.2" />
+                  <stop offset="100%" stopColor="#246BFD" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
               {/* Spline Area Fill */}
@@ -298,7 +298,7 @@ export default function DriverDashboard() {
               {/* Solid Curve Line */}
               <path
                 d="M 50 140 Q 150 120, 250 115 T 450 100 T 650 75 T 850 50"
-                stroke="#0F172A"
+                stroke="var(--fe-accent)"
                 strokeWidth="2.5"
                 fill="none"
               />
@@ -328,10 +328,10 @@ export default function DriverDashboard() {
         <div className="row g-4">
           {/* Active Corridor Card */}
           <div className="col-12 col-lg-7">
-            <div className="p-4 bg-white rounded-3 border h-100" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-4 bg-white rounded-3 border h-100" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between mb-3">
                 <div>
-                  <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
+                  <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--fe-text-primary)' }}>
                     Active Trip Dispatch
                   </h5>
                   <p className="text-muted small mb-0">Your current prioritized corridor assignment</p>
@@ -343,7 +343,7 @@ export default function DriverDashboard() {
 
               <div className="p-3 rounded-3 bg-light border mb-3">
                 <div className="d-flex justify-content-between align-items-center mb-2">
-                  <span className="fw-bold" style={{ fontSize: '1.125rem', color: '#0F172A' }}>
+                  <span className="fw-bold" style={{ fontSize: '1.125rem', color: 'var(--fe-text-primary)' }}>
                     {activeTrip.source} → {activeTrip.destination}
                   </span>
                   <span className="badge bg-primary text-white">{activeTrip.bus_number}</span>
@@ -359,17 +359,23 @@ export default function DriverDashboard() {
                     <span>75%</span>
                   </div>
                   <div className="progress" style={{ height: 6 }}>
-                    <div className="progress-bar bg-dark" style={{ width: '75%' }} />
+                    <div className="progress-bar" style={{ width: '75%', background: 'var(--fe-accent)' }} />
                   </div>
                 </div>
               </div>
 
               <div className="d-flex gap-2">
-                <Link to="/track-bus?bus=BR-01-EXP-1102" className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1">
+                <Link
+                  to={`/track-bus?bus=${encodeURIComponent(activeTrip.bus_number || 'BR-01-EXP-1102')}&source=${encodeURIComponent(activeTrip.source || 'Patna')}&destination=${encodeURIComponent(activeTrip.destination || 'Purnea')}`}
+                  className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+                >
                   <Navigation size={14} /> Live GPS Tracking
                 </Link>
-                <Link to="/driver/seats" className="btn btn-sm btn-accent text-white d-flex align-items-center gap-1">
-                  <Users size={14} /> Passenger Manifest ({activeTrip.booked_count || 28})
+                <Link
+                  to={`/driver/seats/${activeTrip.schedule_id || 1}`}
+                  className="btn btn-sm btn-accent text-white d-flex align-items-center gap-1"
+                >
+                  <Users size={14} /> Passenger Manifest ({activeTrip.booked_count || 0})
                 </Link>
               </div>
             </div>
@@ -377,8 +383,8 @@ export default function DriverDashboard() {
 
           {/* Recent Manifest Activity Card */}
           <div className="col-12 col-lg-5">
-            <div className="p-4 bg-white rounded-3 border h-100" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-              <h5 className="fw-bold mb-1" style={{ fontSize: '1rem', color: '#0F172A' }}>
+            <div className="p-4 bg-white rounded-3 border h-100" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+              <h5 className="fw-bold mb-1" style={{ fontSize: '1rem', color: 'var(--fe-text-primary)' }}>
                 Boarding Activity
               </h5>
               <p className="text-muted small mb-3">Live updates from pickup terminals</p>
@@ -394,7 +400,7 @@ export default function DriverDashboard() {
                         {p.name.split(' ').map((n) => n[0]).join('')}
                       </div>
                       <div>
-                        <div className="fw-semibold" style={{ fontSize: '0.8125rem', color: '#0F172A' }}>
+                        <div className="fw-semibold" style={{ fontSize: '0.8125rem', color: 'var(--fe-text-primary)' }}>
                           {p.name}
                         </div>
                         <div className="text-muted" style={{ fontSize: '0.7rem' }}>

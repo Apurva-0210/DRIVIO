@@ -16,8 +16,6 @@ router.post('/estimate', (req, res) => {
   }
 });
 
-module.exports = router;
-
 // POST /api/fare/quote
 // body: { source, destination, busType, date, seatsCount, role('customer'|'company_admin'|'agent'|...), method('fixed'|'cost'|'combined'), distanceKm, costParams }
 // Returns: { mode: 'B2C'|'B2B', perSeat?, total, breakdown }
@@ -32,10 +30,20 @@ router.post('/quote', (req, res) => {
     const fixed = getFixedFare({ source, destination, busType, date });
 
     if (!isCorporate){
-      if (!fixed) return res.status(404).json({ error: 'No fixed fare found for route/bus type' });
-      const perSeat = Number(fixed.customerFare);
+      const perSeat = fixed
+        ? Number(fixed.customerFare)
+        : Math.max(250, Math.round((Number(distanceKm || 250)) * (/sleeper/i.test(String(busType || '')) ? 2.6 : 1.9)));
       const total = Math.round(perSeat * seats);
-      return res.json({ mode:'B2C', perSeat, seats, total, peak: fixed.peak, multiplier: fixed.multiplier, capacity: fixed.capacity });
+      return res.json({
+        mode: 'B2C',
+        perSeat,
+        seats,
+        total,
+        estimated: !fixed,
+        peak: fixed?.peak || false,
+        multiplier: fixed?.multiplier || 1,
+        capacity: fixed?.capacity || 40,
+      });
     }
 
     // Corporate modes (route-agnostic per-day by bus type)
@@ -71,3 +79,5 @@ router.post('/quote', (req, res) => {
     res.status(500).json({ error: 'Failed to quote fare', details: e.message });
   }
 });
+
+module.exports = router;

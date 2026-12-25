@@ -3,19 +3,31 @@ const auth = require('../middleware/auth');
 const pool = require('../db');
 const router = express.Router();
 
-// Helper to build CRUD for a table
+const { parsePagination, formatPaginated } = require('../middleware/production');
+const ALLOWED_BILL_TABLES = new Set(['fuel_bills', 'toll_bills', 'permit_bills']);
+const ALLOWED_ID_COLS = new Set(['bill_id']);
+
+// Helper to build CRUD for an allow-listed table
 function buildCrud(path, table, columns, idCol = 'bill_id'){
-  // List
+  if (!ALLOWED_BILL_TABLES.has(table) || !ALLOWED_ID_COLS.has(idCol)) {
+    throw new Error(`Disallowed table or idCol: ${table}.${idCol}`);
+  }
+  // List (paginated)
   router.get(`/${path}`, auth(['admin']), async (req, res) => {
     try {
       const { start, end } = req.query || {};
+      const { page, limit, offset, wantPaginated } = parsePagination(req.query);
       const where = [];
       const args = [];
       if (start) { args.push(start); where.push(`billed_at >= $${args.length}`); }
       if (end) { args.push(end); where.push(`billed_at < ($${args.length}+ INTERVAL '1 day')`); }
       const whereSql = where.length ? ('WHERE ' + where.join(' AND ')) : '';
-      const r = await pool.query(`SELECT * FROM ${table} ${whereSql} ORDER BY ${idCol} DESC`, args);
-      res.json(r.rows);
+      const limitSql = wantPaginated ? `LIMIT $${args.length + 1} OFFSET $${args.length + 2}` : '';
+      const dataArgs = wantPaginated ? [...args, limit, offset] : args;
+      const r = await pool.query(`SELECT * FROM ${table} ${whereSql} ORDER BY ${idCol} DESC ${limitSql}`, dataArgs);
+      if (!wantPaginated) return res.json(r.rows);
+      const cnt = await pool.query(`SELECT COUNT(*)::int AS total FROM ${table} ${whereSql}`, args);
+      res.json(formatPaginated({ rows: r.rows, total: cnt.rows[0]?.total || 0, page, limit }));
     } catch (e) { res.status(500).json({ error: 'Failed to list' }); }
   });
 

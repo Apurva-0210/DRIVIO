@@ -247,7 +247,7 @@ export default function ManagerFleet() {
               Operations Registry
             </span>
           </div>
-          <h1 className="h4 fw-bold mb-0" style={{ color: '#0F172A', letterSpacing: '-0.3px' }}>
+          <h1 className="h4 fw-bold mb-0" style={{ color: 'var(--fe-text-primary)', letterSpacing: '-0.3px' }}>
             Fleet & Vehicle Compliance Operations
           </h1>
           <p className="text-muted small mb-0 mt-0.5" style={{ fontSize: '0.8125rem' }}>
@@ -320,13 +320,13 @@ export default function ManagerFleet() {
         <div className="col-6 col-md-3">
           <div
             className="p-3 bg-white rounded-3 border d-flex align-items-center justify-content-between"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+            style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
           >
             <div>
               <div className="text-muted" style={{ fontSize: '0.75rem', fontWeight: 500 }}>Active Coaches</div>
-              <div className="fw-bold" style={{ fontSize: '1.5rem', color: '#0F172A' }}>{data.vehicles.length}</div>
+              <div className="fw-bold" style={{ fontSize: '1.5rem', color: 'var(--fe-text-primary)' }}>{data.vehicles.length}</div>
             </div>
-            <div style={{ width: 36, height: 36, borderRadius: 8, background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563EB' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--fe-accent-subtle)', border: '1px solid var(--fe-accent-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fe-accent)' }}>
               <Bus size={18} />
             </div>
           </div>
@@ -335,13 +335,13 @@ export default function ManagerFleet() {
         <div className="col-6 col-md-3">
           <div
             className="p-3 bg-white rounded-3 border d-flex align-items-center justify-content-between"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+            style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
           >
             <div>
               <div className="text-muted" style={{ fontSize: '0.75rem', fontWeight: 500 }}>Certified Drivers</div>
-              <div className="fw-bold" style={{ fontSize: '1.5rem', color: '#0F172A' }}>{data.drivers.length}</div>
+              <div className="fw-bold" style={{ fontSize: '1.5rem', color: 'var(--fe-text-primary)' }}>{data.drivers.length}</div>
             </div>
-            <div style={{ width: 36, height: 36, borderRadius: 8, background: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--fe-success-subtle)', border: '1px solid var(--fe-success-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fe-success)' }}>
               <UserCheck size={18} />
             </div>
           </div>
@@ -350,13 +350,13 @@ export default function ManagerFleet() {
         <div className="col-6 col-md-3">
           <div
             className="p-3 bg-white rounded-3 border d-flex align-items-center justify-content-between"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+            style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
           >
             <div>
               <div className="text-muted" style={{ fontSize: '0.75rem', fontWeight: 500 }}>Station Agents</div>
-              <div className="fw-bold" style={{ fontSize: '1.5rem', color: '#0F172A' }}>{data.agents.length}</div>
+              <div className="fw-bold" style={{ fontSize: '1.5rem', color: 'var(--fe-text-primary)' }}>{data.agents.length}</div>
             </div>
-            <div style={{ width: 36, height: 36, borderRadius: 8, background: '#F5F3FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7C3AED' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--fe-surface-raised)', border: '1px solid var(--fe-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fe-text-secondary)' }}>
               <Users size={18} />
             </div>
           </div>
@@ -365,13 +365,13 @@ export default function ManagerFleet() {
         <div className="col-6 col-md-3">
           <div
             className="p-3 bg-white rounded-3 border d-flex align-items-center justify-content-between"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+            style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
           >
             <div>
               <div className="text-muted" style={{ fontSize: '0.75rem', fontWeight: 500 }}>Compliance Docs</div>
-              <div className="fw-bold" style={{ fontSize: '1.5rem', color: '#0F172A' }}>{data.documents.length}</div>
+              <div className="fw-bold" style={{ fontSize: '1.5rem', color: 'var(--fe-text-primary)' }}>{data.documents.length}</div>
             </div>
-            <div style={{ width: 36, height: 36, borderRadius: 8, background: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D97706' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--fe-warning-subtle)', border: '1px solid var(--fe-warning-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fe-warning)' }}>
               <ShieldCheck size={18} />
             </div>
           </div>
@@ -379,8 +379,8 @@ export default function ManagerFleet() {
       </div>
 
       {/* SEGMENTED TAB NAVIGATION */}
-      <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2 flex-wrap gap-2" style={{ borderColor: '#E2E8F0' }}>
-        <div className="d-flex align-items-center gap-1 bg-light p-1 rounded-2 border" style={{ borderColor: '#E2E8F0' }}>
+      <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2 flex-wrap gap-2" style={{ borderColor: 'var(--fe-border)' }}>
+        <div className="d-flex align-items-center gap-1 bg-light p-1 rounded-2 border" style={{ borderColor: 'var(--fe-border)' }}>
           {[
             { id: 'vehicles', label: 'Coaches & FASTag', count: data.vehicles.length, icon: <Bus size={14} /> },
             { id: 'drivers', label: 'Roster Drivers', count: data.drivers.length, icon: <UserCheck size={14} /> },
@@ -391,7 +391,7 @@ export default function ManagerFleet() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`btn btn-sm d-flex align-items-center gap-1.5 py-1.5 px-3 rounded-2 border-0 transition-all ${
+              className={`btn btn-sm d-flex align-items-center gap-1 py-1 px-3 rounded-2 border-0 ${
                 tab === t.id
                   ? 'bg-white text-primary shadow-sm fw-bold'
                   : 'text-secondary'
@@ -428,9 +428,9 @@ export default function ManagerFleet() {
           <div
             id="addVehicleCard"
             className="p-3 bg-white rounded-3 border mb-4 shadow-sm"
-            style={{ borderColor: '#E2E8F0' }}
+            style={{ borderColor: 'var(--fe-border)' }}
           >
-            <div className="fw-bold mb-2 d-flex align-items-center gap-2" style={{ fontSize: '0.875rem', color: '#0F172A' }}>
+            <div className="fw-bold mb-2 d-flex align-items-center gap-2" style={{ fontSize: '0.875rem', color: 'var(--fe-text-primary)' }}>
               <Plus size={15} color="#2563EB" />
               <span>Register New Commercial Coach</span>
             </div>
@@ -521,10 +521,10 @@ export default function ManagerFleet() {
           </div>
 
           {/* Vehicles Table */}
-          <div className="card border rounded-3 overflow-hidden shadow-sm" style={{ borderColor: '#E2E8F0' }}>
+          <div className="card border rounded-3 overflow-hidden shadow-sm" style={{ borderColor: 'var(--fe-border)' }}>
             <div className="table-responsive">
               <table className="table table-hover align-middle mb-0" style={{ fontSize: '0.8125rem' }}>
-                <thead style={{ background: '#F8FAFC', color: '#475569', borderBottom: '1px solid #E2E8F0' }}>
+                <thead style={{ background: 'var(--fe-bg)', color: 'var(--fe-text-secondary)', borderBottom: '1px solid var(--fe-border)' }}>
                   <tr>
                     <th className="py-2.5 ps-3">ID</th>
                     <th className="py-2.5">Coach Details</th>
@@ -540,7 +540,7 @@ export default function ManagerFleet() {
                     <tr key={v.vehicle_id}>
                       <td className="ps-3 text-muted">#{v.vehicle_id}</td>
                       <td>
-                        <div className="fw-bold" style={{ color: '#0F172A' }}>{v.vehicle_number}</div>
+                        <div className="fw-bold" style={{ color: 'var(--fe-text-primary)' }}>{v.vehicle_number}</div>
                         <span className="badge bg-light text-secondary border" style={{ fontSize: '0.65rem' }}>
                           AIS-140 GPS Fitted
                         </span>
@@ -672,10 +672,10 @@ export default function ManagerFleet() {
 
       {/* TAB 2: DRIVERS ROSTER */}
       {tab === 'drivers' && (
-        <div className="card border rounded-3 overflow-hidden shadow-sm" style={{ borderColor: '#E2E8F0' }}>
+        <div className="card border rounded-3 overflow-hidden shadow-sm" style={{ borderColor: 'var(--fe-border)' }}>
           <div className="table-responsive">
             <table className="table table-hover align-middle mb-0" style={{ fontSize: '0.8125rem' }}>
-              <thead style={{ background: '#F8FAFC', color: '#475569', borderBottom: '1px solid #E2E8F0' }}>
+              <thead style={{ background: 'var(--fe-bg)', color: 'var(--fe-text-secondary)', borderBottom: '1px solid var(--fe-border)' }}>
                 <tr>
                   <th className="py-2.5 ps-3">ID</th>
                   <th className="py-2.5">Driver Name</th>
@@ -698,7 +698,7 @@ export default function ManagerFleet() {
                         >
                           {d.name ? d.name.slice(0, 2).toUpperCase() : 'DR'}
                         </div>
-                        <span className="fw-bold" style={{ color: '#0F172A' }}>{d.name}</span>
+                        <span className="fw-bold" style={{ color: 'var(--fe-text-primary)' }}>{d.name}</span>
                       </div>
                     </td>
                     <td>{d.email}</td>
@@ -729,10 +729,10 @@ export default function ManagerFleet() {
 
       {/* TAB 3: STATION AGENTS */}
       {tab === 'agents' && (
-        <div className="card border rounded-3 overflow-hidden shadow-sm" style={{ borderColor: '#E2E8F0' }}>
+        <div className="card border rounded-3 overflow-hidden shadow-sm" style={{ borderColor: 'var(--fe-border)' }}>
           <div className="table-responsive">
             <table className="table table-hover align-middle mb-0" style={{ fontSize: '0.8125rem' }}>
-              <thead style={{ background: '#F8FAFC', color: '#475569', borderBottom: '1px solid #E2E8F0' }}>
+              <thead style={{ background: 'var(--fe-bg)', color: 'var(--fe-text-secondary)', borderBottom: '1px solid var(--fe-border)' }}>
                 <tr>
                   <th className="py-2.5 ps-3">ID</th>
                   <th className="py-2.5">Agent Name</th>
@@ -754,7 +754,7 @@ export default function ManagerFleet() {
                         >
                           {a.name ? a.name.slice(0, 2).toUpperCase() : 'AG'}
                         </div>
-                        <span className="fw-bold" style={{ color: '#0F172A' }}>{a.name}</span>
+                        <span className="fw-bold" style={{ color: 'var(--fe-text-primary)' }}>{a.name}</span>
                       </div>
                     </td>
                     <td>{a.email}</td>
@@ -784,10 +784,10 @@ export default function ManagerFleet() {
 
       {/* TAB 4: COMPLIANCE & SAFETY DOCUMENTS */}
       {tab === 'documents' && (
-        <div className="card border rounded-3 overflow-hidden shadow-sm" style={{ borderColor: '#E2E8F0' }}>
+        <div className="card border rounded-3 overflow-hidden shadow-sm" style={{ borderColor: 'var(--fe-border)' }}>
           <div className="table-responsive">
             <table className="table table-hover align-middle mb-0" style={{ fontSize: '0.8125rem' }}>
-              <thead style={{ background: '#F8FAFC', color: '#475569', borderBottom: '1px solid #E2E8F0' }}>
+              <thead style={{ background: 'var(--fe-bg)', color: 'var(--fe-text-secondary)', borderBottom: '1px solid var(--fe-border)' }}>
                 <tr>
                   <th className="py-2.5 ps-3">Doc #</th>
                   <th className="py-2.5">Entity Type</th>
@@ -804,12 +804,12 @@ export default function ManagerFleet() {
                   <tr key={d.id}>
                     <td className="ps-3 text-muted">#{d.id}</td>
                     <td>
-                      <span className="badge bg-light text-dark border text-uppercase" style={{ fontSize: '0.65rem' }}>
+                      <span className="badge bg-light text-dark border" style={{ fontSize: '0.72rem' }}>
                         {d.entity_type}
                       </span>
                     </td>
                     <td>ID #{d.entity_id}</td>
-                    <td className="fw-semibold" style={{ color: '#0F172A' }}>{d.doc_type || 'Commercial Fitness'}</td>
+                    <td className="fw-semibold" style={{ color: 'var(--fe-text-primary)' }}>{d.doc_type || 'Commercial Fitness'}</td>
                     <td className="tabular-nums">{d.doc_number || 'AIS-140-CERT-01'}</td>
                     <td className="tabular-nums text-muted">{d.expiry_date || '2027-12-31'}</td>
                     <td>
@@ -848,11 +848,11 @@ export default function ManagerFleet() {
         >
           <div
             className="bg-white rounded-3 shadow-lg border p-4"
-            style={{ width: 'min(92vw, 560px)', borderColor: '#E2E8F0' }}
+            style={{ width: 'min(92vw, 560px)', borderColor: 'var(--fe-border)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-              <h5 className="fw-bold mb-0" style={{ color: '#0F172A', fontSize: '1rem' }}>
+              <h5 className="fw-bold mb-0" style={{ color: 'var(--fe-text-primary)', fontSize: '1rem' }}>
                 {docModal.id ? 'Edit Compliance Document' : 'Upload Safety & Regulatory Document'}
               </h5>
               <button
@@ -960,11 +960,11 @@ export default function ManagerFleet() {
         >
           <div
             className="bg-white rounded-3 shadow-lg border p-4"
-            style={{ width: 'min(92vw, 560px)', borderColor: '#E2E8F0' }}
+            style={{ width: 'min(92vw, 560px)', borderColor: 'var(--fe-border)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-              <h5 className="fw-bold mb-0" style={{ color: '#0F172A', fontSize: '1rem' }}>
+              <h5 className="fw-bold mb-0" style={{ color: 'var(--fe-text-primary)', fontSize: '1rem' }}>
                 {userModal.id ? 'Edit Staff Profile' : `Add ${userModal.role === 'driver' ? 'Commercial Driver' : 'Station Agent'}`}
               </h5>
               <button

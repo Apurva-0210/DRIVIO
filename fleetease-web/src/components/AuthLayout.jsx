@@ -4,7 +4,7 @@ import { ShieldCheck, Bus, Compass, Navigation, Award, CheckCircle2 } from 'luci
 
 export default function AuthLayout({ children, subtitle = "Unified Intercity Transit & Fleet OS" }) {
   return (
-    <div className="d-flex flex-column flex-lg-row" style={{ minHeight: '100vh', backgroundColor: '#F8FAFC' }}>
+    <div className="d-flex flex-column flex-lg-row" style={{ minHeight: '100vh', backgroundColor: 'var(--fe-bg)' }}>
       {/* LEFT BRAND HERO PANEL */}
       <div
         className="col-12 col-lg-5 col-xl-5 d-flex flex-column justify-content-between p-4 p-md-5 text-white position-relative"
@@ -220,7 +220,7 @@ export default function AuthLayout({ children, subtitle = "Unified Intercity Tra
       <div
         className="col-12 col-lg-7 col-xl-7 d-flex align-items-center justify-content-center p-4 p-md-5"
         style={{
-          backgroundColor: '#F8FAFC',
+          backgroundColor: 'var(--fe-bg)',
           minHeight: '100vh',
         }}
       >

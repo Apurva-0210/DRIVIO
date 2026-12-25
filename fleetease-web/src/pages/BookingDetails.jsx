@@ -142,7 +142,7 @@ export default function BookingDetails() {
         </div>
 
         {/* Perforation Divider with Notches */}
-        <div style={{ position: 'relative', height: 16, background: '#ffffff' }}>
+        <div style={{ position: 'relative', height: 16, background: 'var(--fe-surface)' }}>
           <div className="ticket-notch-left" />
           <div className="ticket-divider" style={{ position: 'absolute', top: 7, left: 16, right: 16 }} />
           <div className="ticket-notch-right" />

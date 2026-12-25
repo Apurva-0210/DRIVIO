@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import DrivioLogo from './DrivioLogo';
-import { Phone, User, LogOut } from 'lucide-react';
+import { Phone, User, LogOut, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 
 export default function Navbar() {
   const nav = useNavigate();
+  const { theme, toggleTheme } = useTheme();
   const token = localStorage.getItem('token');
   let role = null;
   if (token) {
@@ -35,7 +37,8 @@ export default function Navbar() {
     };
   }, [token]);
 
-  const logout = () => {
+  const logout = async () => {
+    try { await api.post('/auth/logout'); } catch {}
     localStorage.removeItem('token');
     setMe(null);
     window.location.href = '/login';
@@ -241,7 +244,18 @@ export default function Navbar() {
             )}
           </ul>
 
-          <div className="d-flex align-items-center gap-3">
+          <div className="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-outline-secondary d-flex align-items-center justify-content-center"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              style={{ width: 34, height: 34, padding: 0 }}
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+
             {/* Helpline phone link */}
             <a
               href="tel:+912067186800"

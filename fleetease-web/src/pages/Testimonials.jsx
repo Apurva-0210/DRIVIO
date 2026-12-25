@@ -145,7 +145,7 @@ export default function Testimonials() {
       <div
         className="p-4 mb-4 rounded d-flex align-items-center justify-content-between flex-wrap gap-3"
         style={{
-          background: '#ffffff',
+          background: 'var(--fe-surface)',
           border: '1px solid var(--fe-border)',
           boxShadow: 'var(--fe-shadow-xs)',
         }}

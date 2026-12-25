@@ -109,7 +109,7 @@ export default function AgentDashboard() {
               </span>
               <span className="text-muted small">Terminal ID: DRV-AG-PATNA-01</span>
             </div>
-            <h1 className="h4 fw-bold mb-0 mt-1" style={{ color: '#0F172A', letterSpacing: '-0.3px' }}>
+            <h1 className="h4 fw-bold mb-0 mt-1" style={{ color: 'var(--fe-text-primary)', letterSpacing: '-0.3px' }}>
               Station Counter Console
             </h1>
             <div className="text-muted small" style={{ fontSize: '0.75rem' }}>
@@ -139,12 +139,12 @@ export default function AgentDashboard() {
         {/* 4 KPI METRIC CARDS */}
         <div className="row g-3 mb-4">
           <div className="col-12 col-sm-6 col-xl-3">
-            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between text-muted mb-2" style={{ fontSize: '0.8125rem' }}>
                 <span className="fw-medium">Today&apos;s Bookings</span>
                 <Ticket size={16} color="#64748B" />
               </div>
-              <div className="h4 fw-bold mb-1" style={{ color: '#0F172A' }}>
+              <div className="h4 fw-bold mb-1" style={{ color: 'var(--fe-text-primary)' }}>
                 {stats.todayBookings}
               </div>
               <div className="small text-success d-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
@@ -154,12 +154,12 @@ export default function AgentDashboard() {
           </div>
 
           <div className="col-12 col-sm-6 col-xl-3">
-            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between text-muted mb-2" style={{ fontSize: '0.8125rem' }}>
                 <span className="fw-medium">Today&apos;s Counter Revenue</span>
                 <DollarSign size={16} color="#64748B" />
               </div>
-              <div className="h4 fw-bold mb-1" style={{ color: '#0F172A' }}>
+              <div className="h4 fw-bold mb-1" style={{ color: 'var(--fe-text-primary)' }}>
                 ₹{revenue.today.toLocaleString()}
               </div>
               <div className="small text-muted" style={{ fontSize: '0.75rem' }}>
@@ -169,12 +169,12 @@ export default function AgentDashboard() {
           </div>
 
           <div className="col-12 col-sm-6 col-xl-3">
-            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between text-muted mb-2" style={{ fontSize: '0.8125rem' }}>
                 <span className="fw-medium">Total Passengers Served</span>
                 <Users size={16} color="#64748B" />
               </div>
-              <div className="h4 fw-bold mb-1" style={{ color: '#0F172A' }}>
+              <div className="h4 fw-bold mb-1" style={{ color: 'var(--fe-text-primary)' }}>
                 {stats.totalCustomers}
               </div>
               <div className="small text-primary d-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
@@ -184,12 +184,12 @@ export default function AgentDashboard() {
           </div>
 
           <div className="col-12 col-sm-6 col-xl-3">
-            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-3 bg-white rounded-3 border" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between text-muted mb-2" style={{ fontSize: '0.8125rem' }}>
                 <span className="fw-medium">Available Corridor Buses</span>
                 <Bus size={16} color="#64748B" />
               </div>
-              <div className="h4 fw-bold mb-1" style={{ color: '#0F172A' }}>
+              <div className="h4 fw-bold mb-1" style={{ color: 'var(--fe-text-primary)' }}>
                 {stats.availableBuses} Fleet Units
               </div>
               <div className="small text-success d-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
@@ -200,10 +200,10 @@ export default function AgentDashboard() {
         </div>
 
         {/* AGENT PERFORMANCE SPLINE CHART */}
-        <div className="p-4 bg-white rounded-3 border mb-4" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+        <div className="p-4 bg-white rounded-3 border mb-4" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
           <div className="d-flex align-items-center justify-content-between mb-3">
             <div>
-              <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
+              <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--fe-text-primary)' }}>
                 Counter Sales & Ticket Issuance Trend
               </h5>
               <p className="text-muted small mb-0">Daily counter tickets issued vs scheduled booking target</p>
@@ -263,10 +263,10 @@ export default function AgentDashboard() {
         <div className="row g-4">
           {/* Upcoming Corridor Departures */}
           <div className="col-12 col-lg-7">
-            <div className="p-4 bg-white rounded-3 border h-100" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-4 bg-white rounded-3 border h-100" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between mb-3">
                 <div>
-                  <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
+                  <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--fe-text-primary)' }}>
                     Departures & Available Seats
                   </h5>
                   <p className="text-muted small mb-0">High-demand intercity departures from your terminal</p>
@@ -280,7 +280,7 @@ export default function AgentDashboard() {
                 {upcomingTrips.map((trip) => (
                   <div key={trip.id} className="p-3 bg-light rounded-3 border">
                     <div className="d-flex justify-content-between align-items-center mb-1">
-                      <strong style={{ color: '#0F172A', fontSize: '0.9375rem' }}>{trip.routeName}</strong>
+                      <strong style={{ color: 'var(--fe-text-primary)', fontSize: '0.9375rem' }}>{trip.routeName}</strong>
                       <span className="badge bg-white text-primary border">{trip.busNumber}</span>
                     </div>
                     <div className="d-flex justify-content-between align-items-center text-muted small mb-2" style={{ fontSize: '0.8125rem' }}>
@@ -299,10 +299,10 @@ export default function AgentDashboard() {
 
           {/* Recent Counter Bookings */}
           <div className="col-12 col-lg-5">
-            <div className="p-4 bg-white rounded-3 border h-100" style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+            <div className="p-4 bg-white rounded-3 border h-100" style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div className="d-flex align-items-center justify-content-between mb-3">
                 <div>
-                  <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
+                  <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--fe-text-primary)' }}>
                     Recent Counter Sales
                   </h5>
                   <p className="text-muted small mb-0">Latest offline ticket receipts</p>
@@ -324,7 +324,7 @@ export default function AgentDashboard() {
                 {filteredBookings.map((b) => (
                   <div key={b.id} className="d-flex align-items-center justify-content-between pb-2 border-bottom" style={{ borderColor: '#F1F5F9' }}>
                     <div>
-                      <div className="fw-semibold" style={{ fontSize: '0.8125rem', color: '#0F172A' }}>
+                      <div className="fw-semibold" style={{ fontSize: '0.8125rem', color: 'var(--fe-text-primary)' }}>
                         {b.customerName}
                       </div>
                       <div className="text-muted" style={{ fontSize: '0.7rem' }}>
@@ -332,7 +332,7 @@ export default function AgentDashboard() {
                       </div>
                     </div>
                     <div className="text-end">
-                      <div className="fw-bold" style={{ fontSize: '0.8125rem', color: '#0F172A' }}>
+                      <div className="fw-bold" style={{ fontSize: '0.8125rem', color: 'var(--fe-text-primary)' }}>
                         ₹{b.amount}
                       </div>
                       <span

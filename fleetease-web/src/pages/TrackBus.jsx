@@ -25,6 +25,63 @@ const busIcon = new L.Icon({
   popupAnchor: [0, -32],
 });
 
+const CITY_COORDS = {
+  patna: [25.5941, 85.1376],
+  purnea: [25.7711, 87.4753],
+  pune: [18.5204, 73.8567],
+  nashik: [19.9975, 73.7898],
+  mumbai: [19.076, 72.8777],
+  delhi: [28.6139, 77.209],
+  jaipur: [26.9124, 75.7873],
+  bengaluru: [12.9716, 77.5946],
+  bangalore: [12.9716, 77.5946],
+  chennai: [13.0827, 80.2707],
+  kolkata: [22.5726, 88.3639],
+  hyderabad: [17.385, 78.4867],
+  ahmedabad: [23.0225, 72.5714],
+  chandigarh: [30.7333, 76.7794],
+  gaya: [24.7914, 85.0002],
+  muzaffarpur: [26.1197, 85.391],
+  siliguri: [26.7271, 88.3953],
+  vijayawada: [16.5062, 80.648],
+};
+
+function getCityCoords(name, fallback) {
+  if (!name) return fallback;
+  const key = String(name).trim().toLowerCase();
+  for (const [city, coords] of Object.entries(CITY_COORDS)) {
+    if (key.includes(city)) return coords;
+  }
+  return fallback;
+}
+
+function buildCorridorRoute(sourceName, destName) {
+  const srcCoords = getCityCoords(sourceName, [25.5941, 85.1376]);
+  const dstCoords = getCityCoords(destName, [25.7711, 87.4753]);
+  const mid1 = [
+    srcCoords[0] + (dstCoords[0] - srcCoords[0]) * 0.33,
+    srcCoords[1] + (dstCoords[1] - srcCoords[1]) * 0.33,
+  ];
+  const mid2 = [
+    srcCoords[0] + (dstCoords[0] - srcCoords[0]) * 0.67,
+    srcCoords[1] + (dstCoords[1] - srcCoords[1]) * 0.67,
+  ];
+  const current = [
+    srcCoords[0] + (dstCoords[0] - srcCoords[0]) * 0.42,
+    srcCoords[1] + (dstCoords[1] - srcCoords[1]) * 0.42,
+  ];
+  return {
+    coordinates: [srcCoords, mid1, mid2, dstCoords],
+    current,
+    stops: [
+      { name: `${sourceName} Boarding Hub`, time: 'Departure', lat: srcCoords[0], lng: srcCoords[1] },
+      { name: `${sourceName}–${destName} Highway Checkpoint`, time: 'En route', lat: mid1[0], lng: mid1[1] },
+      { name: `${destName} Bypass`, time: 'Approaching', lat: mid2[0], lng: mid2[1] },
+      { name: `${destName} Bus Terminal`, time: 'Arrival', lat: dstCoords[0], lng: dstCoords[1] },
+    ],
+  };
+}
+
 const TrackBus = () => {
   const [position, setPosition] = useState([20.5937, 78.9629]); // Default to India center
   const [trip, setTrip] = useState(null);
@@ -76,34 +133,33 @@ const TrackBus = () => {
             if (response.data.route.stops) setStops(response.data.route.stops);
           }
         } else {
-          // Default demonstration trip on Patna -> Purnea corridor
-          const demoTrip = {
+          // Build dynamic corridor telemetry from URL query params (source, destination, bus)
+          const qSource = searchParams.get('source') || 'Patna';
+          const qDest = searchParams.get('destination') || 'Purnea';
+          const qBus = searchParams.get('bus') || 'BR-01-EXP-1102';
+          const corridor = buildCorridorRoute(qSource, qDest);
+          const now = Date.now();
+          const dynamicTrip = {
             id: tripId || bookingId || 'TR-101',
-            bus_number: 'BR-01-EXP-1102',
-            driver_name: 'Suresh Yadav',
-            source: 'Patna Terminal',
-            destination: 'Purnea Bus Stand',
+            bus_number: qBus,
+            driver_name: 'Rajesh Kumar',
+            source: qSource,
+            destination: qDest,
+            departureTime: new Date(now - 90 * 60000).toISOString(),
+            arrivalTime: new Date(now + 180 * 60000).toISOString(),
             status: 'in_transit',
+            vehicle: { model: 'AC Express Coach', vehicleNumber: qBus, capacity: 40 },
             route: {
-              coordinates: [
-                [25.5941, 85.1376], // Patna
-                [25.6120, 85.2010],
-                [25.6850, 85.5000],
-                [25.7500, 86.0000],
-                [25.7711, 87.4753], // Purnea
-              ],
-              stops: [
-                { name: 'Patna Junction', time: '07:30' },
-                { name: 'Begusarai Bypass', time: '09:45' },
-                { name: 'Khagaria Hub', time: '11:15' },
-                { name: 'Purnea Bus Stand', time: '13:00' },
-              ]
-            }
+              source: qSource,
+              destination: qDest,
+              coordinates: corridor.coordinates,
+              stops: corridor.stops,
+            },
           };
-          setTrip(demoTrip);
-          setRoute(demoTrip.route.coordinates);
-          setPosition([25.6120, 85.2010]);
-          setStops(demoTrip.route.stops);
+          setTrip(dynamicTrip);
+          setRoute(corridor.coordinates);
+          setPosition(corridor.current);
+          setStops(corridor.stops);
         }
       } catch (error) {
         // Fallback
@@ -231,31 +287,28 @@ const TrackBus = () => {
   }
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="d-flex flex-column" style={{ minHeight: 'calc(100vh - 64px)' }}>
       {/* Search Bar */}
-      <div className="bg-white shadow-sm z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="relative" ref={searchRef}>
-            <form onSubmit={handleSearch}>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Search className="h-5 w-5 text-gray-400" />
-                </div>
+      <div className="border-bottom py-3" style={{ background: 'var(--fe-surface)', borderColor: 'var(--fe-border)' }}>
+        <div className="container">
+          <div className="position-relative" ref={searchRef}>
+            <form onSubmit={handleSearch} className="d-flex gap-2">
+              <div className="input-group">
+                <span className="input-group-text bg-transparent">
+                  <Search size={15} color="var(--fe-text-muted)" />
+                </span>
                 <input
                   type="text"
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                  placeholder="Search for a route (e.g., Mumbai to Pune)"
+                  className="form-control"
+                  placeholder="Search for a route (e.g., Patna to Purnea)"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onFocus={() => setSearchFocused(true)}
                 />
-                <button
-                  type="submit"
-                  className="absolute right-2 top-1/2 transform -translate-y-1/2 px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                  Search
-                </button>
               </div>
+              <button type="submit" className="btn btn-accent px-4">
+                Search
+              </button>
             </form>
 
             {/* Search Results Dropdown */}
@@ -285,45 +338,47 @@ const TrackBus = () => {
       </div>
 
       {/* Trip Info Bar */}
-      <div className="bg-blue-50 border-b border-blue-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <div className="border-bottom py-3" style={{ background: 'var(--fe-surface-raised)', borderColor: 'var(--fe-border)' }}>
+        <div className="container">
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
-              <h2 className="text-lg font-medium text-gray-900">
-                {trip.route?.source} <span className="text-blue-600">→</span> {trip.route?.destination}
-              </h2>
-              <div className="flex items-center mt-1 text-sm text-gray-600">
-                <BusIcon className="h-4 w-4 mr-1" />
-                <span>{trip.vehicle?.model} • {trip.vehicle?.vehicleNumber}</span>
+              <h5 className="mb-1" style={{ color: 'var(--fe-text-primary)' }}>
+                {trip.route?.source || trip.source || 'Patna Terminal'}{' '}
+                <span style={{ color: 'var(--fe-accent)' }}>→</span>{' '}
+                {trip.route?.destination || trip.destination || 'Purnea Bus Stand'}
+              </h5>
+              <div className="d-flex align-items-center gap-2 small text-muted">
+                <BusIcon size={14} />
+                <span>{trip.vehicle?.model || 'AC Seater 2x2'} • {trip.vehicle?.vehicleNumber || trip.bus_number || 'BR-01-EXP-1102'}</span>
               </div>
             </div>
-            <div className="mt-2 md:mt-0 flex items-center space-x-6">
+            <div className="d-flex align-items-center gap-4">
               <div className="text-center">
-                <div className="text-sm text-gray-500">Departure</div>
-                <div className="font-medium">{formatTime(trip.departureTime)}</div>
+                <div className="small text-muted">Departure</div>
+                <div className="fw-semibold tabular-nums">{trip.departureTime ? formatTime(trip.departureTime) : '07:30'}</div>
               </div>
-              <div className="relative w-32">
-                <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-blue-600 rounded-full transition-all duration-500 ease-out"
-                    style={{ width: `${calculateProgress()}%` }}
-                  ></div>
+              <div style={{ width: 140 }}>
+                <div className="progress" style={{ height: 6 }}>
+                  <div
+                    className="progress-bar"
+                    style={{ width: `${Math.max(10, Math.round(calculateProgress()) || 45)}%`, background: 'var(--fe-accent)', transition: 'width 300ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  />
                 </div>
-                <div className="text-xs text-center mt-1 text-gray-500">
-                  {Math.round(calculateProgress())}% completed
+                <div className="text-center mt-1 text-muted tabular-nums" style={{ fontSize: '0.7rem' }}>
+                  {Math.round(calculateProgress()) || 45}% completed
                 </div>
               </div>
               <div className="text-center">
-                <div className="text-sm text-gray-500">Arrival</div>
-                <div className="font-medium">{formatTime(trip.arrivalTime)}</div>
+                <div className="small text-muted">Arrival</div>
+                <div className="fw-semibold tabular-nums">{trip.arrivalTime ? formatTime(trip.arrivalTime) : '13:00'}</div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Map Container */}
-      <div className="flex-1 relative">
+      {/* Map Container (explicit height so Leaflet always renders) */}
+      <div className="position-relative flex-grow-1" style={{ minHeight: 500, height: '65vh' }}>
         <MapContainer
           center={position}
           zoom={13}
@@ -360,10 +415,12 @@ const TrackBus = () => {
           )}
           
           {/* Stops */}
-          {stops.map((stop, index) => (
+          {stops
+            .filter((stop) => Number.isFinite(Number(stop?.lat)) && Number.isFinite(Number(stop?.lng)))
+            .map((stop, index) => (
             <Marker 
               key={index} 
-              position={[stop.lat, stop.lng]}
+              position={[Number(stop.lat), Number(stop.lng)]}
               icon={L.divIcon({
                 className: 'custom-div-icon',
                 html: `<div class="bg-white rounded-full p-1 border-2 border-blue-600">
@@ -387,24 +444,32 @@ const TrackBus = () => {
         </MapContainer>
         
         {/* Overlay with ETA and Next Stop */}
-        <div className="absolute bottom-4 left-4 bg-white rounded-lg shadow-lg p-4 max-w-xs">
-          <h3 className="font-medium text-gray-900 mb-2">Trip Status</h3>
-          <div className="space-y-3">
+        <div
+          className="position-absolute p-3 rounded-3 border shadow-sm"
+          style={{
+            bottom: 20,
+            left: 20,
+            zIndex: 500,
+            width: 240,
+            background: 'var(--fe-surface)',
+            borderColor: 'var(--fe-border)',
+          }}
+        >
+          <h6 className="fw-semibold mb-2" style={{ color: 'var(--fe-text-primary)' }}>Trip status</h6>
+          <div className="d-flex flex-column gap-2 small">
             <div>
-              <div className="text-sm text-gray-500">Next Stop</div>
-              <div className="font-medium">
-                {stops.length > 0 ? stops[0].name : 'No upcoming stops'}
-              </div>
+              <div className="text-muted">Next stop</div>
+              <div className="fw-medium">{stops.length > 0 ? stops[0].name : 'En route'}</div>
             </div>
             <div>
-              <div className="text-sm text-gray-500">Estimated Arrival</div>
-              <div className="font-medium">
+              <div className="text-muted">Estimated arrival</div>
+              <div className="fw-medium tabular-nums">
                 {new Date(Date.now() + 15 * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </div>
             </div>
-            <div className="pt-2 border-t border-gray-200">
-              <div className="text-sm text-gray-500">Current Speed</div>
-              <div className="font-medium">45 km/h</div>
+            <div className="pt-2 border-top" style={{ borderColor: 'var(--fe-border)' }}>
+              <div className="text-muted">Current speed</div>
+              <div className="fw-medium tabular-nums">45 km/h</div>
             </div>
           </div>
         </div>

@@ -1,124 +1,84 @@
-const { validationResult } = require('express-validator');
 const { isCelebrateError } = require('celebrate');
+const { captureException } = require('../utils/errorTracker');
 
 class AppError extends Error {
-  constructor(message, statusCode) {
+  constructor(message, statusCode, code = null) {
     super(message);
     this.statusCode = statusCode;
     this.status = `${statusCode}`.startsWith('4') ? 'fail' : 'error';
+    this.code = code;
     this.isOperational = true;
     Error.captureStackTrace(this, this.constructor);
   }
 }
 
 const handleValidationError = (err) => {
-  const errors = Object.values(err.errors).map((el) => el.message);
-  const message = `Invalid input data: ${errors.join('. ')}`;
-  return new AppError(message, 400);
+  const errors = Object.values(err.errors || {}).map((el) => el.message);
+  return new AppError(`Invalid input data: ${errors.join('. ')}`, 400, 'VALIDATION_ERROR');
 };
 
 const handleJWTError = () =>
-  new AppError('Invalid token. Please log in again!', 401);
+  new AppError('Invalid token. Please log in again.', 401, 'AUTH_INVALID');
 
 const handleJWTExpiredError = () =>
-  new AppError('Your token has expired! Please log in again.', 401);
+  new AppError('Your session has expired. Please log in again.', 401, 'AUTH_EXPIRED');
 
-const handleCastErrorDB = (err) => {
-  const message = `Invalid ${err.path}: ${err.value}.`;
-  return new AppError(message, 400);
-};
-
-const handleDuplicateFieldsDB = (err) => {
-  const value = err.errmsg.match(/(["'])(?:(?=(\\?))\2.)*?\1/)[0];
-  const message = `Duplicate field value: ${value}. Please use another value!`;
-  return new AppError(message, 400);
-};
-
-const sendErrorDev = (err, req, res) => {
-  // API
-  if (req.originalUrl.startsWith('/api')) {
-    return res.status(err.statusCode).json({
-      status: err.status,
-      error: err,
-      message: err.message,
-      stack: err.stack,
-    });
+const handlePgError = (err) => {
+  if (err.code === '23505') {
+    return new AppError('A record with that unique value already exists.', 409, 'DUPLICATE_ENTRY');
   }
-  // RENDERED WEBSITE
-  console.error('ERROR 💥', err);
-  return res.status(err.statusCode).json({
-    success: false,
-    message: err.message || 'Server Error'
-  });
+  if (err.code === '23503') {
+    return new AppError('Referenced record does not exist or is in use.', 400, 'FOREIGN_KEY_VIOLATION');
+  }
+  if (err.code === '22P02') {
+    return new AppError('Invalid identifier or input format.', 400, 'INVALID_SYNTAX');
+  }
+  if (err.code === '57014') {
+    return new AppError('Database query timed out.', 504, 'DB_TIMEOUT');
+  }
+  return null;
 };
 
-const sendErrorProd = (err, req, res) => {
-  // API
-  if (req.originalUrl.startsWith('/api')) {
-    // Operational, trusted error: send message to client
-    if (err.isOperational) {
-      return res.status(err.statusCode).json({
-        status: err.status,
-        message: err.message,
-      });
+module.exports = (err, req, res, _next) => {
+  let error = err;
+  if (!(error instanceof AppError)) {
+    const pgMapped = handlePgError(err);
+    if (pgMapped) error = pgMapped;
+    else if (err.name === 'ValidationError') error = handleValidationError(err);
+    else if (err.name === 'JsonWebTokenError') error = handleJWTError();
+    else if (err.name === 'TokenExpiredError') error = handleJWTExpiredError();
+    else if (isCelebrateError(err)) {
+      const msgs = [];
+      err.details.forEach((v) => v.details.forEach((d) => msgs.push(d.message)));
+      error = new AppError(`Validation error: ${msgs.join('. ')}`, 400, 'VALIDATION_ERROR');
     }
-    // Programming or other unknown error: don't leak error details
-    // 1) Log error
-    console.error('ERROR 💥', err);
-    // 2) Send generic message
-    return res.status(500).json({
-      status: 'error',
-      message: 'Something went very wrong!',
+  }
+
+  const statusCode = error.statusCode || 500;
+  const status = error.status || (`${statusCode}`.startsWith('4') ? 'fail' : 'error');
+
+  if (statusCode >= 500 || !error.isOperational) {
+    captureException(error, {
+      path: req.originalUrl,
+      method: req.method,
+      userId: req.user?.user_id,
     });
   }
 
-  // RENDERED WEBSITE
-  // Operational, trusted error: send message to client
-  if (err.isOperational) {
-    return res.status(err.statusCode).json({
-      success: false,
-      message: err.message || 'Server Error'
-    });
-  }
-  // Programming or other unknown error: don't leak error details
-  // 1) Log error
-  console.error('ERROR 💥', err);
-  // 2) Send generic message
-  return res.status(err.statusCode).json({
-    success: false,
-    message: 'Please try again later.'
-  });
-};
+  if (res.headersSent) return;
 
-module.exports = (err, req, res, next) => {
-  err.statusCode = err.statusCode || 500;
-  err.status = err.status || 'error';
+  const isDev = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
+  const payload = {
+    status,
+    error: error.isOperational || isDev ? error.message : 'Something went wrong. Please try again later.',
+    message: error.isOperational || isDev ? error.message : 'Something went wrong. Please try again later.',
+    ...(error.code ? { code: error.code } : {}),
+    ...(req.requestId ? { requestId: req.requestId } : {}),
+    ...(req.traceId ? { traceId: req.traceId } : {}),
+    ...(isDev && statusCode >= 500 ? { stack: error.stack } : {}),
+  };
 
-  if (process.env.NODE_ENV === 'development') {
-    sendErrorDev(err, req, res);
-  } else if (process.env.NODE_ENV === 'production') {
-    let error = { ...err };
-    error.message = err.message;
-
-    if (error.name === 'CastError') error = handleCastErrorDB(error);
-    if (error.code === 11000) error = handleDuplicateFieldsDB(error);
-    if (error.name === 'ValidationError')
-      error = handleValidationError(error);
-    if (error.name === 'JsonWebTokenError') error = handleJWTError();
-    if (error.name === 'TokenExpiredError') error = handleJWTExpiredError();
-    if (isCelebrateError(error)) {
-      const errorMessage = [];
-      error.details.forEach((validationError) => {
-        validationError.details.forEach((detail) => {
-          errorMessage.push(detail.message);
-        });
-      });
-      error.message = `Validation error: ${errorMessage.join('. ')}`;
-      error.statusCode = 400;
-    }
-
-    sendErrorProd(error, req, res);
-  }
+  return res.status(statusCode).json(payload);
 };
 
 module.exports.AppError = AppError;

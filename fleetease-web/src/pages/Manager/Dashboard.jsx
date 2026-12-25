@@ -97,17 +97,17 @@ export default function ManagerDashboard() {
   return (
     <div className="container py-4" style={{ maxWidth: 1240 }}>
       {/* TOP HEADER: Greeting, Search, Notifications, Avatar */}
-      <div className="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom" style={{ borderColor: '#E2E8F0' }}>
+      <div className="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom" style={{ borderColor: 'var(--fe-border)' }}>
         <div className="d-flex align-items-center gap-2">
           <div
             className="d-flex align-items-center justify-content-center rounded-2"
-            style={{ width: 34, height: 34, background: '#F1F5F9', border: '1px solid #E2E8F0', color: '#334155' }}
+            style={{ width: 34, height: 34, background: 'var(--fe-surface-raised)', border: '1px solid var(--fe-border)', color: 'var(--fe-text-secondary)' }}
           >
             <Compass size={16} />
           </div>
           <div>
             <div className="d-flex align-items-center gap-2">
-              <h1 className="h5 fw-bold mb-0" style={{ color: '#0F172A', letterSpacing: '-0.3px' }}>
+              <h1 className="h5 fw-bold mb-0" style={{ color: 'var(--fe-text-primary)', letterSpacing: '-0.3px' }}>
                 Fleet Operations Center
               </h1>
               <span className="badge bg-success-subtle text-success border border-success-subtle" style={{ fontSize: '0.6875rem' }}>
@@ -124,7 +124,7 @@ export default function ManagerDashboard() {
           <button
             type="button"
             className="btn btn-sm btn-light p-2 rounded-circle border"
-            style={{ borderColor: '#E2E8F0', color: '#64748B' }}
+            style={{ borderColor: 'var(--fe-border)', color: '#64748B' }}
             title="Search"
           >
             <Search size={16} />
@@ -133,7 +133,7 @@ export default function ManagerDashboard() {
           <button
             type="button"
             className="btn btn-sm btn-light p-2 rounded-circle border position-relative"
-            style={{ borderColor: '#E2E8F0', color: '#64748B' }}
+            style={{ borderColor: 'var(--fe-border)', color: '#64748B' }}
             title="Notifications"
           >
             <Bell size={16} />
@@ -144,20 +144,20 @@ export default function ManagerDashboard() {
           </button>
 
           {/* User profile avatar */}
-          <div className="d-flex align-items-center gap-2 ps-2 border-start" style={{ borderColor: '#E2E8F0' }}>
+          <div className="d-flex align-items-center gap-2 ps-2 border-start" style={{ borderColor: 'var(--fe-border)' }}>
             <div
               className="rounded-circle text-white fw-bold d-flex align-items-center justify-content-center shadow-sm"
               style={{
                 width: 34,
                 height: 34,
-                background: 'linear-gradient(135deg, #101B35, #246BFD)',
+                background: 'var(--fe-accent)',
                 fontSize: '0.8rem',
               }}
             >
               OM
             </div>
             <div className="d-none d-md-block text-start">
-              <div className="fw-bold" style={{ fontSize: '0.8125rem', color: '#0F172A', lineHeight: 1.1 }}>Operations Lead</div>
+              <div className="fw-bold" style={{ fontSize: '0.8125rem', color: 'var(--fe-text-primary)', lineHeight: 1.1 }}>Operations Lead</div>
               <div className="text-muted" style={{ fontSize: '0.6875rem' }}>manager@drivio.com</div>
             </div>
           </div>
@@ -170,13 +170,13 @@ export default function ManagerDashboard() {
         <div className="col-12 col-sm-6 col-xl-3">
           <div
             className="p-3 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+            style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
           >
             <div className="d-flex align-items-center justify-content-between text-muted mb-2">
-              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: '#334155' }}>Total Fleet Revenue</span>
+              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: 'var(--fe-text-secondary)' }}>Total Fleet Revenue</span>
               <DollarSign size={16} color="#94A3B8" />
             </div>
-            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: '#0F172A', lineHeight: 1.1 }}>
+            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: 'var(--fe-text-primary)', lineHeight: 1.1 }}>
               ₹{stats.totalRevenue ? stats.totalRevenue.toLocaleString() : '28,450'}
             </div>
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
@@ -189,13 +189,13 @@ export default function ManagerDashboard() {
         <div className="col-12 col-sm-6 col-xl-3">
           <div
             className="p-3 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+            style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
           >
             <div className="d-flex align-items-center justify-content-between text-muted mb-2">
-              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: '#334155' }}>Active Corridor Trips</span>
+              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: 'var(--fe-text-secondary)' }}>Active Corridor Trips</span>
               <Bus size={16} color="#94A3B8" />
             </div>
-            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: '#0F172A', lineHeight: 1.1 }}>
+            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: 'var(--fe-text-primary)', lineHeight: 1.1 }}>
               {stats.activeBookings || 48} Runs
             </div>
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
@@ -208,13 +208,13 @@ export default function ManagerDashboard() {
         <div className="col-12 col-sm-6 col-xl-3">
           <div
             className="p-3 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+            style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
           >
             <div className="d-flex align-items-center justify-content-between text-muted mb-2">
-              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: '#334155' }}>Commercial Coaches</span>
+              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: 'var(--fe-text-secondary)' }}>Commercial Coaches</span>
               <Truck size={16} color="#94A3B8" />
             </div>
-            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: '#0F172A', lineHeight: 1.1 }}>
+            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: 'var(--fe-text-primary)', lineHeight: 1.1 }}>
               {stats.availableVehicles || 6} Coaches
             </div>
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
@@ -227,13 +227,13 @@ export default function ManagerDashboard() {
         <div className="col-12 col-sm-6 col-xl-3">
           <div
             className="p-3 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+            style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
           >
             <div className="d-flex align-items-center justify-content-between text-muted mb-2">
-              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: '#334155' }}>On-Time Punctuality</span>
+              <span className="fw-medium" style={{ fontSize: '0.8125rem', color: 'var(--fe-text-secondary)' }}>On-Time Punctuality</span>
               <TrendingUp size={16} color="#94A3B8" />
             </div>
-            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: '#0F172A', lineHeight: 1.1 }}>
+            <div className="fw-bold mb-1" style={{ fontSize: '1.75rem', color: 'var(--fe-text-primary)', lineHeight: 1.1 }}>
               96.4%
             </div>
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
@@ -246,10 +246,10 @@ export default function ManagerDashboard() {
       {/* FLEET CORRIDOR THROUGHPUT CHART CARD */}
       <div
         className="p-4 bg-white rounded-3 border mb-4"
-        style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+        style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
       >
         <div className="mb-3">
-          <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
+          <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--fe-text-primary)' }}>
             Fleet Corridor Throughput
           </h5>
           <p className="text-muted small mb-0" style={{ fontSize: '0.8125rem' }}>
@@ -261,15 +261,15 @@ export default function ManagerDashboard() {
           <svg viewBox="0 0 900 200" fill="none" style={{ width: '100%', height: '100%' }}>
             <defs>
               <linearGradient id="areaCurveGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#1E293B" stopOpacity="0.14" />
-                <stop offset="100%" stopColor="#1E293B" stopOpacity="0.01" />
+                <stop offset="0%" stopColor="#246BFD" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#246BFD" stopOpacity="0.01" />
               </linearGradient>
             </defs>
             {/* Horizontal Grid lines */}
-            <line x1="40" y1="30" x2="880" y2="30" stroke="#F1F5F9" strokeWidth="1" />
-            <line x1="40" y1="75" x2="880" y2="75" stroke="#F1F5F9" strokeWidth="1" />
-            <line x1="40" y1="120" x2="880" y2="120" stroke="#F1F5F9" strokeWidth="1" />
-            <line x1="40" y1="165" x2="880" y2="165" stroke="#F1F5F9" strokeWidth="1" />
+            <line x1="40" y1="30" x2="880" y2="30" stroke="var(--fe-border)" strokeWidth="1" />
+            <line x1="40" y1="75" x2="880" y2="75" stroke="var(--fe-border)" strokeWidth="1" />
+            <line x1="40" y1="120" x2="880" y2="120" stroke="var(--fe-border)" strokeWidth="1" />
+            <line x1="40" y1="165" x2="880" y2="165" stroke="var(--fe-border)" strokeWidth="1" />
 
             {/* Y Axis tick labels */}
             <text x="15" y="34" fill="#94A3B8" fontSize="10">60</text>
@@ -287,7 +287,7 @@ export default function ManagerDashboard() {
             {/* Solid Completed Line */}
             <path
               d="M 50 135 C 160 130, 240 105, 360 120 C 470 135, 560 95, 680 75 C 780 60, 830 50, 880 48"
-              stroke="#0F172A"
+              stroke="var(--fe-accent)"
               strokeWidth="2.5"
               fill="none"
             />
@@ -316,13 +316,13 @@ export default function ManagerDashboard() {
         </div>
 
         {/* Chart Legend Centered */}
-        <div className="d-flex align-items-center justify-content-center gap-4 mt-3" style={{ fontSize: '0.75rem', color: '#475569' }}>
+        <div className="d-flex align-items-center justify-content-center gap-4 mt-3" style={{ fontSize: '0.75rem', color: 'var(--fe-text-secondary)' }}>
           <div className="d-flex align-items-center gap-1.5">
             <span style={{ width: 10, height: 10, background: '#64748B', display: 'inline-block', borderRadius: 2 }} />
             <span>Scheduled Departures</span>
           </div>
           <div className="d-flex align-items-center gap-1.5">
-            <span style={{ width: 10, height: 10, background: '#0F172A', display: 'inline-block', borderRadius: 2 }} />
+            <span style={{ width: 10, height: 10, background: 'var(--fe-accent)', display: 'inline-block', borderRadius: 2 }} />
             <span>Completed Arrivals</span>
           </div>
         </div>
@@ -334,10 +334,10 @@ export default function ManagerDashboard() {
         <div className="col-12 col-lg-6">
           <div
             className="p-4 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+            style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
           >
             <div className="mb-4">
-              <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
+              <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--fe-text-primary)' }}>
                 Active Corridor Operations
               </h5>
               <p className="text-muted small mb-0" style={{ fontSize: '0.8125rem' }}>
@@ -349,12 +349,12 @@ export default function ManagerDashboard() {
               {/* Corridor 1 */}
               <div>
                 <div className="d-flex align-items-center justify-content-between mb-1">
-                  <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#0F172A' }}>
+                  <div className="fw-bold" style={{ fontSize: '0.875rem', color: 'var(--fe-text-primary)' }}>
                     Patna → Purnea Express (BR-01-EXP-1102)
                   </div>
                   <span
                     className="badge rounded-pill px-2.5 py-1 text-white"
-                    style={{ background: '#0F172A', fontSize: '0.6875rem', fontWeight: 600 }}
+                    style={{ background: 'var(--fe-accent)', fontSize: '0.6875rem', fontWeight: 600 }}
                   >
                     In Transit
                   </span>
@@ -363,8 +363,8 @@ export default function ManagerDashboard() {
                   42/45 seats booked • GPS highway telemetry live
                 </div>
                 <div className="d-flex align-items-center gap-2 mb-2">
-                  <div className="progress flex-grow-1" style={{ height: 6, background: '#F1F5F9' }}>
-                    <div className="progress-bar" style={{ width: '75%', background: '#0F172A' }} />
+                  <div className="progress flex-grow-1" style={{ height: 6, background: 'var(--fe-surface-raised)' }}>
+                    <div className="progress-bar" style={{ width: '75%', background: 'var(--fe-accent)' }} />
                   </div>
                   <span className="tabular-nums text-muted" style={{ fontSize: '0.75rem', minWidth: 32 }}>75%</span>
                 </div>
@@ -386,18 +386,26 @@ export default function ManagerDashboard() {
                   <span className="text-muted" style={{ fontSize: '0.75rem' }}>
                     ETA 18:30 Today
                   </span>
+                  <Link
+                    to="/track-bus?bus=BR-01-EXP-1102&source=Patna&destination=Purnea"
+                    className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 py-0 px-2"
+                    style={{ fontSize: '0.75rem' }}
+                  >
+                    <Compass size={12} />
+                    <span>Live Location</span>
+                  </Link>
                 </div>
               </div>
 
               {/* Corridor 2 */}
-              <div className="pt-3 border-top" style={{ borderColor: '#F1F5F9' }}>
+              <div className="pt-3 border-top" style={{ borderColor: 'var(--fe-border)' }}>
                 <div className="d-flex align-items-center justify-content-between mb-1">
-                  <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#0F172A' }}>
+                  <div className="fw-bold" style={{ fontSize: '0.875rem', color: 'var(--fe-text-primary)' }}>
                     Delhi → Jaipur Luxury Sleeper (DL-01-SLP-3904)
                   </div>
                   <span
                     className="badge rounded-pill px-2.5 py-1 text-secondary"
-                    style={{ background: '#F1F5F9', border: '1px solid #E2E8F0', fontSize: '0.6875rem', fontWeight: 600 }}
+                    style={{ background: 'var(--fe-surface-raised)', border: '1px solid var(--fe-border)', fontSize: '0.6875rem', fontWeight: 600 }}
                   >
                     Boarding
                   </span>
@@ -406,8 +414,8 @@ export default function ManagerDashboard() {
                   Manifest verification & luggage intake at terminal
                 </div>
                 <div className="d-flex align-items-center gap-2 mb-2">
-                  <div className="progress flex-grow-1" style={{ height: 6, background: '#F1F5F9' }}>
-                    <div className="progress-bar" style={{ width: '35%', background: '#0F172A' }} />
+                  <div className="progress flex-grow-1" style={{ height: 6, background: 'var(--fe-surface-raised)' }}>
+                    <div className="progress-bar" style={{ width: '35%', background: 'var(--fe-accent)' }} />
                   </div>
                   <span className="tabular-nums text-muted" style={{ fontSize: '0.75rem', minWidth: 32 }}>35%</span>
                 </div>
@@ -429,18 +437,26 @@ export default function ManagerDashboard() {
                   <span className="text-muted" style={{ fontSize: '0.75rem' }}>
                     Departure 21:00
                   </span>
+                  <Link
+                    to="/track-bus?bus=DL-01-SLP-3904&source=Delhi&destination=Jaipur"
+                    className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 py-0 px-2"
+                    style={{ fontSize: '0.75rem' }}
+                  >
+                    <Compass size={12} />
+                    <span>Live Location</span>
+                  </Link>
                 </div>
               </div>
 
               {/* Corridor 3 */}
-              <div className="pt-3 border-top" style={{ borderColor: '#F1F5F9' }}>
+              <div className="pt-3 border-top" style={{ borderColor: 'var(--fe-border)' }}>
                 <div className="d-flex align-items-center justify-content-between mb-1">
-                  <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#0F172A' }}>
+                  <div className="fw-bold" style={{ fontSize: '0.875rem', color: 'var(--fe-text-primary)' }}>
                     Mumbai → Pune Superfast (MH-02-VOL-8811)
                   </div>
                   <span
                     className="badge rounded-pill px-2.5 py-1 text-white"
-                    style={{ background: '#0F172A', fontSize: '0.6875rem', fontWeight: 600 }}
+                    style={{ background: 'var(--fe-accent)', fontSize: '0.6875rem', fontWeight: 600 }}
                   >
                     In Transit
                   </span>
@@ -449,8 +465,8 @@ export default function ManagerDashboard() {
                   Fastag automated clearance at Expressway toll
                 </div>
                 <div className="d-flex align-items-center gap-2 mb-2">
-                  <div className="progress flex-grow-1" style={{ height: 6, background: '#F1F5F9' }}>
-                    <div className="progress-bar" style={{ width: '88%', background: '#0F172A' }} />
+                  <div className="progress flex-grow-1" style={{ height: 6, background: 'var(--fe-surface-raised)' }}>
+                    <div className="progress-bar" style={{ width: '88%', background: 'var(--fe-accent)' }} />
                   </div>
                   <span className="tabular-nums text-muted" style={{ fontSize: '0.75rem', minWidth: 32 }}>88%</span>
                 </div>
@@ -472,6 +488,14 @@ export default function ManagerDashboard() {
                   <span className="text-muted" style={{ fontSize: '0.75rem' }}>
                     ETA 14:15 Today
                   </span>
+                  <Link
+                    to="/track-bus?bus=MH-02-VOL-8811&source=Mumbai&destination=Pune"
+                    className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 py-0 px-2"
+                    style={{ fontSize: '0.75rem' }}
+                  >
+                    <Compass size={12} />
+                    <span>Live Location</span>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -482,10 +506,10 @@ export default function ManagerDashboard() {
         <div className="col-12 col-lg-6">
           <div
             className="p-4 bg-white rounded-3 border h-100"
-            style={{ borderColor: '#E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+            style={{ borderColor: 'var(--fe-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
           >
             <div className="mb-4">
-              <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: '#0F172A' }}>
+              <h5 className="fw-bold mb-0" style={{ fontSize: '1rem', color: 'var(--fe-text-primary)' }}>
                 Recent Fleet Activity
               </h5>
               <p className="text-muted small mb-0" style={{ fontSize: '0.8125rem' }}>
@@ -503,7 +527,7 @@ export default function ManagerDashboard() {
                   RK
                 </div>
                 <div className="flex-grow-1">
-                  <div style={{ fontSize: '0.84rem', color: '#1E293B', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--fe-text-primary)', lineHeight: 1.4 }}>
                     <strong>Rajesh Kumar</strong> departed on-time for trip &ldquo;#DRV-102 (Patna → Purnea)&rdquo;
                   </div>
                   <div className="text-muted" style={{ fontSize: '0.75rem' }}>
@@ -521,7 +545,7 @@ export default function ManagerDashboard() {
                   FT
                 </div>
                 <div className="flex-grow-1">
-                  <div style={{ fontSize: '0.84rem', color: '#1E293B', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--fe-text-primary)', lineHeight: 1.4 }}>
                     <strong>Fastag Gateway</strong> toll auto-verified &ldquo;₹340 at Khed-Shivapur Toll Plaza&rdquo;
                   </div>
                   <div className="text-muted" style={{ fontSize: '0.75rem' }}>
@@ -539,7 +563,7 @@ export default function ManagerDashboard() {
                   SV
                 </div>
                 <div className="flex-grow-1">
-                  <div style={{ fontSize: '0.84rem', color: '#1E293B', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--fe-text-primary)', lineHeight: 1.4 }}>
                     <strong>Sunil Verma</strong> verified 38 passenger boarding passes for &ldquo;Delhi → Jaipur&rdquo;
                   </div>
                   <div className="text-muted" style={{ fontSize: '0.75rem' }}>
@@ -557,7 +581,7 @@ export default function ManagerDashboard() {
                   AR
                 </div>
                 <div className="flex-grow-1">
-                  <div style={{ fontSize: '0.84rem', color: '#1E293B', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--fe-text-primary)', lineHeight: 1.4 }}>
                     <strong>Anil Rao</strong> completed arrival &ldquo;#DRV-103 (Mumbai → Pune)&rdquo; with zero delays
                   </div>
                   <div className="text-muted" style={{ fontSize: '0.75rem' }}>
@@ -575,7 +599,7 @@ export default function ManagerDashboard() {
                   RC
                 </div>
                 <div className="flex-grow-1">
-                  <div style={{ fontSize: '0.84rem', color: '#1E293B', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--fe-text-primary)', lineHeight: 1.4 }}>
                     <strong>RTO Compliance Audit</strong> certified AIS-140 GPS fitness for &ldquo;BR-01-VOL-2401&rdquo;
                   </div>
                   <div className="text-muted" style={{ fontSize: '0.75rem' }}>

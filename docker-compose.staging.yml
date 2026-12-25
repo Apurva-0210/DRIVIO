@@ -1,0 +1,51 @@
+version: '3.8'
+
+# ============================================================================
+# DRIVIO Staging Environment (Deploy Staging First Before Production)
+# ============================================================================
+services:
+  backend-staging:
+    build:
+      context: ./fleetease-backend
+      dockerfile: Dockerfile
+    environment:
+      - NODE_ENV=staging
+      - PORT=5001
+      - INSTANCE_ID=staging-api-1
+      - REDIS_URL=redis://redis-staging:6379
+      - DB_HOST=db-staging
+      - DB_PORT=5432
+      - DB_USER=${STAGING_DB_USER:-postgres}
+      - DB_PASS=${STAGING_DB_PASS:-staging_local_only}
+      - DB_NAME=drivio_staging
+      - JWT_SECRET=${STAGING_JWT_SECRET:-staging-change-me-32-chars-minimum}
+      - CORS_ORIGIN=${STAGING_CORS_ORIGIN:-http://localhost:3001}
+      - P95_LATENCY_ALERT_MS=400
+    ports:
+      - "5002:5001"
+    depends_on:
+      - db-staging
+      - redis-staging
+
+  redis-staging:
+    image: redis:7-alpine
+
+  db-staging:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${STAGING_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${STAGING_DB_PASS:-staging_local_only}
+      POSTGRES_DB: drivio_staging
+    volumes:
+      - ./fleetease-backend/migrations:/docker-entrypoint-initdb.d:ro
+
+  frontend-staging:
+    build:
+      context: ./fleetease-web
+      dockerfile: Dockerfile
+      args:
+        - REACT_APP_API_URL=http://localhost:5002/api/v1
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend-staging

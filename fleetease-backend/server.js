@@ -3,7 +3,6 @@ const express = require('express');
 const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
-const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const mongoSanitize = require('express-mongo-sanitize');
@@ -12,11 +11,20 @@ const hpp = require('hpp');
 const cookieParser = require('cookie-parser');
 const path = require('path');
 const fs = require('fs');
+
 const { parseCorsOrigins, isOriginAllowed } = require('./utils/corsOrigins');
 const { ensureAgentTables } = require('./utils/ensureAgentTables');
 const { runStartupSeed } = require('./utils/startupSeed');
+const { logger } = require('./utils/logger');
+const { verifyAuthToken } = require('./utils/security');
+const { captureException } = require('./utils/errorTracker');
+const { getRedisClient } = require('./utils/redis');
+const traceMiddleware = require('./middleware/trace');
+const brotliCompression = require('./middleware/brotli');
+const { requestTimeout } = require('./middleware/production');
 
 // Import routes
+const opsRoutes = require('./routes/ops');
 const authRoutes = require('./routes/auth');
 const bookingRoutes = require('./routes/bookings');
 const tripRoutes = require('./routes/trips');
@@ -43,30 +51,39 @@ const fastagRoutes = require('./routes/fastag');
 
 // Import middleware
 const errorHandler = require('./middleware/errorHandler');
-const AppError = require('./middleware/errorHandler').AppError;
+const { AppError } = errorHandler;
 const auth = require('./middleware/auth');
 
-// Create Express app
 const app = express();
+app.disable('x-powered-by');
 
-// Required on Render/Heroku so rate-limit and secure cookies work behind a proxy
-if (process.env.NODE_ENV === 'production') {
+// Trust reverse proxy (Nginx / Load Balancer / Render / Heroku)
+if (process.env.NODE_ENV === 'production' || process.env.TRUST_PROXY === 'true') {
   app.set('trust proxy', 1);
 }
 
-// Set security HTTP headers
+// Security headers (Helmet)
 app.use(
   helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
+    hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false,
   })
 );
 
-// Enable CORS (localhost, Vercel previews, and CORS_ORIGIN from env)
-const allowedOrigins = parseCorsOrigins();
+// Request tracing (X-Request-Id, W3C traceparent, structured JSON logs, P95 metrics)
+app.use(traceMiddleware);
 
+// Brotli + gzip compression for API & text responses
+app.use(brotliCompression);
+
+// API timeout guard
+app.use('/api', requestTimeout(Number(process.env.API_TIMEOUT_MS || 15000)));
+
+// CORS
+const allowedOrigins = parseCorsOrigins();
 const corsOptions = {
-  origin: function(origin, callback) {
+  origin(origin, callback) {
     if (isOriginAllowed(origin, allowedOrigins)) {
       callback(null, true);
     } else {
@@ -74,55 +91,88 @@ const corsOptions = {
     }
   },
   credentials: true,
-  methods: ['GET','POST','PUT','DELETE','OPTIONS'],
-  allowedHeaders: ['Content-Type','Authorization']
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Idempotency-Key', 'X-Request-Id', 'traceparent'],
+  exposedHeaders: ['X-Request-Id', 'X-Trace-Id', 'X-Cache', 'X-Cache-Backend', 'X-Idempotent-Replay'],
 };
 
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 
-// Body parser, reading data from body into req.body
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
-
-// Limit requests from same API
-const limiter = rateLimit({
-  max: 1000, // 1000 requests
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  message: 'Too many requests from this IP, please try again in 15 minutes!'
-});
-app.use('/api', limiter);
-
+// Body parser with rawBody capture for HMAC webhook verification
+app.use(
+  express.json({
+    limit: '64kb',
+    verify: (req, _res, buf) => {
+      if (req.originalUrl?.includes('/webhook')) {
+        req.rawBody = buf;
+      }
+    },
+  })
+);
+app.use(express.urlencoded({ extended: true, limit: '64kb' }));
 app.use(cookieParser());
 
-// Data sanitization against NoSQL query injection
-app.use(mongoSanitize());
+// Optional Redis-backed rate-limit store for horizontal scaling
+function createRateLimitStore(prefix) {
+  try {
+    const client = getRedisClient();
+    if (client && process.env.REDIS_URL) {
+      const { RedisStore } = require('rate-limit-redis');
+      return new RedisStore({
+        sendCommand: (...args) => client.call(...args),
+        prefix: `rl:${prefix}:`,
+      });
+    }
+  } catch {}
+  return undefined;
+}
 
-// Data sanitization against XSS
-app.use(xss());
-
-// Prevent parameter pollution
-app.use(hpp({
-  whitelist: [
-    'duration', 'ratingsQuantity', 'ratingsAverage', 'maxGroupSize', 'difficulty', 'price'
-  ]
-}));
-
-// Serving static files
-app.use(express.static(path.join(__dirname, 'public')));
-
-// Test middleware
-app.use((req, res, next) => {
-  req.requestTime = new Date().toISOString();
-  // console.log('Cookies: ', req.cookies);
-  next();
+// Tiered rate limiters
+const apiLimiter = rateLimit({
+  max: Number(process.env.RATE_LIMIT_MAX || 1000),
+  windowMs: 15 * 60 * 1000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: createRateLimitStore('api'),
+  message: { error: 'Too many requests from this IP, please try again shortly.', code: 'RATE_LIMITED' },
 });
 
-// Create HTTP server and Socket.IO
+const authLimiter = rateLimit({
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX || 60),
+  windowMs: 15 * 60 * 1000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: createRateLimitStore('auth'),
+  message: { error: 'Too many authentication attempts. Please try again in 15 minutes.', code: 'AUTH_RATE_LIMITED' },
+});
+
+app.use('/api', apiLimiter);
+app.use('/api/v1/auth/login', authLimiter);
+app.use('/api/v1/auth/register', authLimiter);
+app.use('/api/v1/auth/forgot', authLimiter);
+app.use('/api/v1/auth/2fa/verify-login', authLimiter);
+
+// Sanitization defenses
+app.use(mongoSanitize());
+app.use(xss());
+app.use(hpp({
+  whitelist: ['duration', 'ratingsQuantity', 'ratingsAverage', 'maxGroupSize', 'difficulty', 'price', 'page', 'limit', 'sort'],
+}));
+
+// Static files with aggressive CDN-friendly caching for hashed/media assets
+app.use(
+  express.static(path.join(__dirname, 'public'), {
+    maxAge: process.env.NODE_ENV === 'production' ? '7d' : '0',
+    etag: true,
+  })
+);
+
+// HTTP server & Socket.IO
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: function(origin, callback) {
+    origin(origin, callback) {
       if (isOriginAllowed(origin, allowedOrigins)) {
         callback(null, true);
       } else {
@@ -130,44 +180,16 @@ const io = new Server(server, {
       }
     },
     methods: ['GET', 'POST'],
-    credentials: true
-  }
+    credentials: true,
+  },
 });
 app.set('io', io);
 
-// Health check endpoint
-const healthHandler = async (req, res) => {
-  let dbStatus = 'disconnected';
-  let dbError = null;
-  try {
-    const pool = require('./db');
-    await Promise.race([
-      pool.query('SELECT 1'),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('DB timeout')), 2000))
-    ]);
-    dbStatus = 'connected';
-  } catch (err) {
-    dbError = err.message || 'Unable to connect to database';
-  }
+// Health, Readiness, Metrics, Feature Flags & Ops routes
+app.use('/api', opsRoutes);
+app.use('/api/v1', opsRoutes);
 
-  res.status(200).json({
-    status: 'success',
-    message: 'DRIVIO API server is running',
-    timestamp: new Date().toISOString(),
-    uptime: Math.floor(process.uptime()),
-    database: {
-      status: dbStatus,
-      error: dbError
-    },
-    version: '1.0.0',
-    env: process.env.NODE_ENV || 'development'
-  });
-};
-
-app.get('/api/health', healthHandler);
-app.get('/api/v1/health', healthHandler);
-
-// API Routes
+// Domain API Routes
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/trips', tripRoutes);
@@ -189,144 +211,125 @@ app.use('/api/v1/driver', driverRoutes);
 app.use('/api/v1/fastag', fastagRoutes);
 app.use('/api/v1/gallery', galleryRoutes);
 app.get('/api/v1/seats/:schedule_id', adminSeatsHandler);
+app.get('/api/v1/seats/:schedule_id/details', adminSeatsHandler.seatDetailsHandler);
 app.get('/api/v1/admin/seats/:schedule_id', adminSeatsHandler);
+app.get('/api/v1/admin/seats/:schedule_id/details', auth(['admin', 'manager', 'driver', 'agent']), adminSeatsHandler.seatDetailsHandler);
 app.get('/api/v1/admin/summary', auth(['admin']), adminSummary);
 app.get('/api/v1/admin/offline-bookings', auth(['admin']), adminOfflineList);
 app.post('/api/v1/admin/offline-bookings/:id/cancel', auth(['admin']), cancelOffline);
 
-// Serve frontend in production (unified full-stack deployment)
+// Serve frontend in production (unified full-stack deployment) with CDN cache headers
 const clientBuildPath = path.join(__dirname, '../fleetease-web/build');
 if (fs.existsSync(clientBuildPath)) {
-  app.use(express.static(clientBuildPath));
+  app.use(
+    '/static',
+    express.static(path.join(clientBuildPath, 'static'), {
+      maxAge: '1y',
+      immutable: true,
+    })
+  );
+  app.use(express.static(clientBuildPath, { maxAge: '1h', index: false }));
   app.get('*', (req, res, next) => {
-    // Forward API and socket requests to 404 handler
     if (req.originalUrl.startsWith('/api') || req.originalUrl.startsWith('/socket.io')) {
       return next();
     }
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientBuildPath, 'index.html'));
   });
 }
 
-// Handle unhandled routes for API
+// 404 handler for API routes
 app.all('*', (req, res, next) => {
-  next(new AppError(`Can't find ${req.originalUrl} on this server!`, 404));
+  next(new AppError(`Can't find ${req.originalUrl} on this server!`, 404, 'NOT_FOUND'));
 });
 
-// Socket.IO middleware for authentication
+// Socket.IO auth using centralized verifyAuthToken (no hardcoded secret!)
 io.use((socket, next) => {
   const token = socket.handshake.auth?.token;
   if (!token) {
-    // Allow public / guest connections for tracking and status broadcasts
     socket.user = { role: 'guest' };
     return next();
   }
-  
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'changeme');
-    socket.user = decoded;
+    socket.user = verifyAuthToken(token);
     next();
-  } catch (err) {
-    // If token invalid, allow as guest reader rather than hard dropping socket
+  } catch {
     socket.user = { role: 'guest' };
     next();
   }
 });
 
-// Track active connections
 const activeConnections = new Map();
 
 io.on('connection', (socket) => {
   const userId = socket.user?.user_id;
-  console.log(`Socket connected: ${socket.id} (User: ${userId || 'unknown'})`);
-  
-  // Track connection
-  activeConnections.set(socket.id, {
-    userId,
-    role: socket.user?.role,
-    connectedAt: new Date(),
-    rooms: new Set()
-  });
+  logger.debug('socket_connected', { socketId: socket.id, userId: userId || 'guest' });
+  activeConnections.set(socket.id, { userId, role: socket.user?.role, connectedAt: new Date(), rooms: new Set() });
 
-  // Join vehicle room
   socket.on('join_vehicle', (vehicleId) => {
     if (typeof vehicleId !== 'string' && typeof vehicleId !== 'number') {
       return socket.emit('error', { message: 'Invalid vehicle ID' });
     }
     const room = `vehicle_${vehicleId}`;
     socket.join(room);
-    const conn = activeConnections.get(socket.id);
-    if (conn) {
-      conn.rooms.add(room);
-    }
-    console.log(`Socket ${socket.id} joined vehicle room: ${room}`);
+    activeConnections.get(socket.id)?.rooms.add(room);
   });
 
-  // Join schedule room
   socket.on('join_schedule', (scheduleId) => {
     if (typeof scheduleId !== 'string' && typeof scheduleId !== 'number') {
       return socket.emit('error', { message: 'Invalid schedule ID' });
     }
     const room = `schedule_${scheduleId}`;
     socket.join(room);
-    const conn = activeConnections.get(socket.id);
-    if (conn) {
-      conn.rooms.add(room);
-    }
-    console.log(`Socket ${socket.id} joined schedule room: ${room}`);
+    activeConnections.get(socket.id)?.rooms.add(room);
   });
 
-  // Heartbeat/ping
   socket.on('ping', (cb) => {
-    if (typeof cb === 'function') {
-      cb({ serverTime: Date.now() });
-    }
+    if (typeof cb === 'function') cb({ serverTime: Date.now() });
   });
 
-  // Handle disconnection
   socket.on('disconnect', (reason) => {
-    console.log(`Socket disconnected: ${socket.id} (Reason: ${reason})`);
+    logger.debug('socket_disconnected', { socketId: socket.id, reason });
     activeConnections.delete(socket.id);
   });
 
-  // Error handling
   socket.on('error', (error) => {
-    console.error(`Socket error (${socket.id}):`, error);
+    logger.warn('socket_error', { socketId: socket.id, error: error.message });
   });
 });
 
-// Periodically clean up disconnected clients
 const pingInterval = setInterval(() => {
   io.emit('ping', { timestamp: Date.now() });
-}, 30000); // 30 seconds
-if (typeof pingInterval.unref === 'function') {
-  pingInterval.unref();
-}
+}, 30000);
+if (typeof pingInterval.unref === 'function') pingInterval.unref();
 
-// Error handling middleware (must be after all routes)
+// Global Error Handler (must be last)
 app.use(errorHandler);
 
-// Start server with fallback if port is in use
 const DEFAULT_PORT = parseInt(process.env.PORT, 10) || 5001;
 
 function startServer(portToTry) {
   server.listen(portToTry, async () => {
-    console.log(`🚀 Server running in ${process.env.NODE_ENV || 'development'} mode on port ${portToTry}`);
-    console.log(`🌐 API available at http://localhost:${portToTry}/api/v1`);
+    logger.info('server_started', {
+      port: portToTry,
+      env: process.env.NODE_ENV || 'development',
+      apiUrl: `http://localhost:${portToTry}/api/v1`,
+    });
     try {
       await ensureAgentTables();
       await runStartupSeed();
-      console.log('✅ Agent tables, reviews, and gallery manifest verified');
+      logger.info('startup_seed_verified', {});
     } catch (err) {
-      console.error('⚠️ Startup seed warning:', err.message);
+      logger.warn('startup_seed_warning', { error: err.message });
     }
   });
 
   server.once('error', (err) => {
     if (err.code === 'EADDRINUSE' && portToTry === 5000) {
-      console.warn(`⚠️ Port 5000 is in use (e.g. macOS AirPlay). Retrying on port 5001...`);
+      logger.warn('port_5000_in_use_retry_5001', {});
       startServer(5001);
     } else {
-      console.error(`💥 Server error on port ${portToTry}:`, err.message);
+      logger.fatal('server_listen_error', { port: portToTry, error: err.message });
     }
   });
 }
@@ -335,30 +338,33 @@ if (require.main === module) {
   startServer(DEFAULT_PORT);
 }
 
-module.exports = app;
-module.exports.server = server;
-module.exports.app = app;
-
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (err) => {
-  console.error('UNHANDLED REJECTION! 💥 Shutting down...');
-  console.error(err.name, err.message);
+// Graceful shutdown handlers
+function shutdown(signal) {
+  logger.info('graceful_shutdown_started', { signal });
   server.close(() => {
-    process.exit(1);
+    try {
+      const pool = require('./db');
+      pool.end && pool.end();
+    } catch {}
+    logger.info('graceful_shutdown_complete', { signal });
+    process.exit(0);
   });
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+
+process.on('unhandledRejection', (err) => {
+  captureException(err, { origin: 'unhandledRejection' });
+  shutdown('unhandledRejection');
 });
 
-// Handle uncaught exceptions
 process.on('uncaughtException', (err) => {
-  console.error('UNCAUGHT EXCEPTION! 💥 Shutting down...');
-  console.error(err.name, err.message);
+  captureException(err, { origin: 'uncaughtException' });
   process.exit(1);
 });
 
-// Handle SIGTERM (for Heroku and other platforms)
-process.on('SIGTERM', () => {
-  console.log('👋 SIGTERM RECEIVED. Shutting down gracefully');
-  server.close(() => {
-    console.log('💥 Process terminated!');
-  });
-});
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+module.exports = app;
+module.exports.server = server;
+module.exports.app = app;
